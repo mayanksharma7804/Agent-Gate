@@ -10,6 +10,7 @@
 
 - docs/owasp_mapping.md and docs/threat_model.md (Week 0)
 - docs/related_work.md (Cisco MCP Scanner and Snyk Agent Scan, from their READMEs)
+- End-to-end exfil test across two wrapped servers (bench/attacks/exfil_subtle_01)
 - D6 taint tracker: winnowed fingerprints + exact secrets in a shared SQLite store, so flows are
   caught across servers (separate wrap processes); URL/base64 decoding before matching
 
@@ -17,4 +18,4 @@
 0. Push to github.com/mayanksharma7804/Agent-Gate (blocked: GitHub account not linked to Claude)
 1. Add mcpwall to docs/related_work.md once its repo/README is found
 2. Verify MITRE ATLAS technique IDs on atlas.mitre.org and fill the `atlas` field of findings
-3. End-to-end exfil demo test; lethal-trifecta warning at startup; then the HTTP proxy, scan-config, Splunk pack, benchmark
+3. Lethal-trifecta warning at startup; then the HTTP proxy, scan-config, Splunk pack, benchmark

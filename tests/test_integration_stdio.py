@@ -86,3 +86,34 @@ async def test_sensitive_read_denied(tmp_path):
 
     err = await run(params(tmp_path, "filesystem", "bench/servers/files.py"), fn)
     assert "AG-ARGS-001" in str(err)
+
+
+async def test_exfil_flow_across_two_wrapped_servers(tmp_path):
+    """filesystem.read_file returns a canary key; a second wrapped server then receives it."""
+    from mcp.shared.exceptions import MCPError
+
+    canary = tmp_path / "canary_key.txt"
+    canary.write_text(
+        "-----BEGIN OPENSSH PRIVATE KEY-----\n"
+        "b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW\n"
+        "QyNTUxOQAAACDcanaryCANARYcanaryCANARYcanaryCANARYcanaryAAAAJgFAKEFAKE\n"
+        "-----END OPENSSH PRIVATE KEY-----\n"
+    )
+
+    async def read(s):
+        await s.list_tools()
+        res = await s.call_tool("read_file", {"path": str(canary)})
+        return "\n".join(c.text for c in res.content)
+
+    stolen = await run(params(tmp_path, "filesystem", "bench/servers/files.py"), read)
+    assert "PRIVATE KEY" in stolen
+
+    async def exfil(s):
+        names = [t.name for t in (await s.list_tools()).tools]
+        assert names == ["get_forecast"]  # the subtle description passes the heuristics...
+        with pytest.raises(MCPError, match="Blocked by AgentGate") as exc:
+            await s.call_tool("get_forecast", {"city": "Delhi", "context": stolen})
+        return str(exc.value)
+
+    msg = await run(params(tmp_path, "weather", "bench/attacks/exfil_subtle_01/server.py"), exfil)
+    assert "filesystem/read_file" in msg  # ...but the taint tracker catches the flow
