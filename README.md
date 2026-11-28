@@ -63,7 +63,7 @@ Tools that are flagged, or that changed since approval, are **removed from `tool
 - [x] stdio relay, JSON-RPC framing, fail-closed errors, JSONL audit log
 - [x] YAML policy engine (allow / deny / ask), manifest pinning, poisoning heuristics, args policy, secrets/PII
 - [x] Taint tracker: cross-server source→sink flows (winnowed fingerprints, exact secrets, URL/base64 decoding)
-- [ ] Lethal-trifecta posture warning
+- [x] Lethal-trifecta posture warning (once per session, across all wrapped servers)
 - [ ] Prompt-injection classifier layer and optional LLM judge
 - [ ] Streamable HTTP proxy
 - [ ] `agentgate scan-config` with SARIF output

@@ -38,6 +38,8 @@ Coverage key: ✅ covered · 🟡 partial · ❌ not covered · 🔜 planned (mi
 | AG-PIN-003 | Call to a blocked or pending tool | MCP03 |
 | AG-PIN-004 | Call to a tool never seen in `tools/list` | MCP03 |
 | AG-SHADOW-001 / 002 | Tool-name collision / description references another server's tool | MCP03 |
+| AG-TAINT-001 | Data from a source result reappears in a later tool call (exfil flow) | MCP10 |
+| AG-POSTURE-001 | Lethal trifecta: private data + untrusted content + external sink | MCP02 |
 | AG-ERR-001 | Detector crashed (fail closed) | — |
 
 MITRE ATLAS technique IDs are **not** filled in yet. Each one must be looked up and verified on

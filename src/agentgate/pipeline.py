@@ -14,7 +14,7 @@ from typing import Any
 
 from agentgate.approvals import Approver, DenyApprover
 from agentgate.audit import AuditLog
-from agentgate.detectors import args_policy, manifest_guard, poisoning, secrets
+from agentgate.detectors import args_policy, manifest_guard, poisoning, posture, secrets
 from agentgate.detectors.taint import TaintStore
 from agentgate.findings import Action, Finding, Severity
 from agentgate.policy import Policy
@@ -53,6 +53,7 @@ class Pipeline:
         self.approver = approver or DenyApprover()
         self.pending: dict[Any, tuple[str, dict[str, Any]]] = {}  # request id -> (method, params)
         self.blocked_tools: set[str] = set()
+        self._posture_warned = False
 
     # ---- helpers ---------------------------------------------------------------------------
 
@@ -306,6 +307,7 @@ class Pipeline:
                     asked=asked or None,
                 )
 
+        self._check_posture()
         self.audit.emit(
             "tools_list",
             method="tools/list",
@@ -378,3 +380,23 @@ class Pipeline:
             self.audit.emit("internal_error", tool=tool, error=f"taint: {type(e).__name__}: {e}")
             return
         self.audit.emit("taint_source", tool=tool, fingerprints=n, secrets=len(found) or None)
+
+    def _check_posture(self) -> None:
+        """Warn once per session if approved tools across all servers form a lethal trifecta."""
+        if self._posture_warned:
+            return
+        tools_by_server: dict[str, list[dict[str, Any]]] = {}
+        for pin in self.pins.all():
+            if pin.status is manifest_guard.PinStatus.APPROVED and pin.approved_manifest:
+                tools_by_server.setdefault(pin.server, []).append(pin.approved_manifest)
+        f = self._guard_one(posture.lethal_trifecta, self.policy, tools_by_server)
+        if f is not None:
+            self._posture_warned = True
+            self.audit.emit("posture", decision="warn", rule=f.id, findings=[f])
+
+    def _guard_one(self, fn: Callable[..., Finding | None], *args: Any) -> Finding | None:
+        try:
+            return fn(*args)
+        except Exception as e:  # noqa: BLE001 - a posture warning must never break tools/list
+            self.audit.emit("internal_error", error=f"posture: {type(e).__name__}: {e}")
+            return None
