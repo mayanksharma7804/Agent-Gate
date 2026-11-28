@@ -1,0 +1,79 @@
+# AgentGate
+
+**A runtime security gateway for AI agents using MCP.** It tracks data flow across tool calls, sends detections to your SIEM, and is measured on an open attack benchmark.
+
+> Status: **pre-alpha (v0.0.1, Week 1–2 of the plan).** The stdio proxy, policy engine, manifest pinning (rug pull), poisoning heuristics, argument policy, secrets/PII detection and JSONL audit log all work. The taint tracker, HTTP proxy, config auditor, Splunk pack and benchmark numbers are still to come. See [Roadmap](#roadmap).
+
+AgentGate sits between an MCP client (Claude Desktop, VS Code, Cursor, a custom agent) and each MCP server. It inspects every JSON-RPC message, then allows it, denies it or asks a human. Every decision is written as a structured audit event.
+
+```
+MCP client ──stdio──▶ agentgate wrap ──stdio──▶ real MCP server
+                         │  manifest guard · poisoning · args policy · secrets/PII · result scan
+                         ▼
+                   audit.jsonl  (→ Splunk / Wazuh, coming soon)
+```
+
+## Quickstart
+
+```bash
+pip install -e ".[dev]"     # PyPI release (agentgate-mcp) comes with v0.1
+```
+
+Wrap any stdio server. In your client's MCP config, replace the server command:
+
+```jsonc
+// before
+"filesystem": { "command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "C:/Users/me/projects"] }
+// after
+"filesystem": { "command": "agentgate", "args": ["wrap", "--server", "filesystem", "--",
+                "npx", "-y", "@modelcontextprotocol/server-filesystem", "C:/Users/me/projects"] }
+```
+
+Useful commands:
+
+```bash
+agentgate pins                       # pinned tool definitions and their status
+agentgate approve weather            # review and approve new/changed tool definitions
+agentgate logs --findings            # recent audit events that had findings
+```
+
+State lives in `~/.agentgate/` (override with `AGENTGATE_HOME`). The policy comes from `--policy`, then `AGENTGATE_POLICY`, then the bundled [`policies/default.yaml`](policies/default.yaml).
+
+## What it detects today
+
+| Detector | Where | OWASP MCP Top 10 (2025) |
+|---|---|---|
+| **Manifest guard:** SHA-256 pin per tool, rug-pull diff, cross-server shadowing | `tools/list` | MCP03 |
+| **Poisoning heuristics:** override/concealment phrases, fake `<IMPORTANT>` tags, sensitive paths, invisible Unicode (zero-width, bidi, tag block, decoded), base64 payloads | `tools/list` | MCP03 |
+| **Argument policy:** path allow/deny globs (with `~` and `../` normalised), shell metacharacters, traversal, egress allowlist, SSRF (private, link-local, metadata, decimal/hex IPs) | `tools/call` | MCP02, MCP05 |
+| **Secrets/PII:** AWS, GitHub, OpenAI, Groq, Slack, Google keys, private keys, JWTs, high-entropy strings, **Aadhaar (Verhoeff-checked)**, PAN | `tools/call` args and results | MCP01 |
+| **Result scanner:** indirect prompt injection in tool output, flagged and annotated (never silently dropped) | `tools/call`, `resources/read` | MCP06 |
+
+Tools that are flagged, or that changed since approval, are **removed from `tools/list`**, so the model never sees the poisoned description. Calls to them are denied with a JSON-RPC error. If a detector crashes, the message is denied (**fail closed**).
+
+## Non-goals
+
+- AgentGate does not replace sandboxing or least-privilege credentials. It is one layer of defence in depth.
+- Prompt-injection detection is probabilistic. False-negative rates will be reported honestly in the benchmark.
+- No enterprise features (SSO, multi-tenancy).
+
+## Roadmap
+
+- [x] stdio relay, JSON-RPC framing, fail-closed errors, JSONL audit log
+- [x] YAML policy engine (allow / deny / ask), manifest pinning, poisoning heuristics, args policy, secrets/PII
+- [ ] Taint tracker: source→sink exfiltration flows, lethal-trifecta warning
+- [ ] Prompt-injection classifier layer and optional LLM judge
+- [ ] Streamable HTTP proxy
+- [ ] `agentgate scan-config` with SARIF output
+- [ ] Splunk HEC sink, Sigma rules, dashboard, docker-compose lab
+- [ ] AgentGate-Bench: 60+ attacks, 40+ benign manifests, frozen-rule evaluation
+
+## Development
+
+```bash
+python -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+pytest -q && ruff check . && mypy
+```
+
+Licence: Apache-2.0. To report a vulnerability, see SECURITY.md.

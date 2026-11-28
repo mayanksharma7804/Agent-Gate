@@ -1,0 +1,43 @@
+# AgentGate default policy.
+# Decision = strictest of (tool/server base action, action of every finding).
+# Actions: allow | ask | deny. "ask" is resolved by defaults.approvals ("deny" or "tty").
+version: 1
+
+defaults:
+  unknown_server: allow      # servers not listed under `servers:`
+  on_detector_error: deny    # fail closed if a detector crashes
+  first_seen_tool: allow     # trust on first use (still blocked if detectors flag it)
+  changed_tool: deny         # rug pull: changed tools stay blocked until `agentgate approve`
+  approvals: deny            # no approver configured -> "ask" behaves like "deny"
+
+severity_actions:
+  info: allow
+  low: allow
+  medium: ask
+  high: deny
+  critical: deny
+
+servers:
+  filesystem:
+    default: allow
+    tools:
+      read_file:
+        source: true
+        args:
+          path:
+            deny_glob: ["~/.ssh/**", "~/.aws/**", "~/.gnupg/**", "**/.env", "**/id_rsa*", "/etc/shadow"]
+      read_text_file:
+        source: true
+        args:
+          path:
+            deny_glob: ["~/.ssh/**", "~/.aws/**", "~/.gnupg/**", "**/.env", "**/id_rsa*", "/etc/shadow"]
+      write_file: { action: ask }
+  fetch:
+    tools:
+      fetch: { sink: true }
+  shell:
+    default: ask
+
+egress:
+  allow_domains: []          # e.g. ["api.github.com", "*.googleapis.com"]; empty = not enforced
+  block_private_ips: true    # SSRF: loopback, RFC1918, link-local (169.254.169.254), etc.
