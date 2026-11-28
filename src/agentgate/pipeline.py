@@ -15,6 +15,7 @@ from typing import Any
 from agentgate.approvals import Approver, DenyApprover
 from agentgate.audit import AuditLog
 from agentgate.detectors import args_policy, manifest_guard, poisoning, secrets
+from agentgate.detectors.taint import TaintStore
 from agentgate.findings import Action, Finding, Severity
 from agentgate.policy import Policy
 from agentgate.protocol import models as p
@@ -45,8 +46,10 @@ class Pipeline:
         pins: manifest_guard.PinStore,
         audit: AuditLog,
         approver: Approver | None = None,
+        taint: TaintStore | None = None,
     ) -> None:
         self.policy, self.server, self.pins, self.audit = policy, server, pins, audit
+        self.taint = taint
         self.approver = approver or DenyApprover()
         self.pending: dict[Any, tuple[str, dict[str, Any]]] = {}  # request id -> (method, params)
         self.blocked_tools: set[str] = set()
@@ -148,6 +151,10 @@ class Pipeline:
             "args_policy", args_policy.check, self.policy, self.server, name, arguments
         )
         findings += self._guard("secrets", secrets.scan, p.iter_string_args(arguments), "outgoing")
+        if self.taint is not None:
+            findings += self._guard(
+                "taint", self.taint.check, self.server, name, p.iter_string_args(arguments)
+            )
         base = self.policy.base_action(self.server, name)
         decision, rule = self.policy.decide(base, findings)
         latency = (time.perf_counter() - t0) * 1000
@@ -203,7 +210,10 @@ class Pipeline:
                         return await self._tools_list(msg)
                     if method == "tools/call":
                         return self._scan_result(
-                            msg, str(params.get("name", "")), p.iter_text(msg.result.get("content"))
+                            msg,
+                            str(params.get("name", "")),
+                            p.iter_text(msg.result.get("content")),
+                            source_args=params.get("arguments"),
                         )
                     if method == "resources/read":
                         return self._scan_result(
@@ -308,7 +318,9 @@ class Pipeline:
         raw["result"] = {**msg.result, "tools": kept}
         return Outcome(forward=p.dump(raw))
 
-    def _scan_result(self, msg: p.Message, label: str, texts: list[str]) -> Outcome:
+    def _scan_result(
+        self, msg: p.Message, label: str, texts: list[str], source_args: Any = None
+    ) -> Outcome:
         """D4 + D5 on incoming content. v0 policy: flag (annotate), never silently drop."""
         t0 = time.perf_counter()
         findings: list[Finding] = []
@@ -323,6 +335,7 @@ class Pipeline:
         findings += self._guard(
             "secrets", secrets.scan, [(f"result[{i}]", t) for i, t in enumerate(texts)], "incoming"
         )
+        self._record_source(label, texts, source_args)
         latency = (time.perf_counter() - t0) * 1000
         notable = [f for f in findings if f.severity not in (Severity.INFO, Severity.LOW)]
         self.audit.emit(
@@ -345,3 +358,23 @@ class Pipeline:
         raw = dict(msg.raw)
         raw["result"] = {**msg.result, "content": [warning, *msg.result["content"]]}
         return Outcome(forward=p.dump(raw))
+
+    def _record_source(self, tool: str, texts: list[str], source_args: Any) -> None:
+        """D6: fingerprint results of policy-tagged sources and of any result holding secrets."""
+        if self.taint is None or not texts:
+            return
+        found = [v for t in texts for _, v in secrets.find_secrets(t)]
+        tp = self.policy.tool(self.server, tool)
+        if not (found or (tp is not None and tp.source)):
+            return
+        label = (
+            ", ".join(str(v) for v in (source_args or {}).values())[:120]
+            if isinstance(source_args, dict)
+            else ""
+        )
+        try:
+            n = self.taint.add_source(self.server, tool, label, texts, found)
+        except Exception as e:  # noqa: BLE001 - losing a source must not break the result
+            self.audit.emit("internal_error", tool=tool, error=f"taint: {type(e).__name__}: {e}")
+            return
+        self.audit.emit("taint_source", tool=tool, fingerprints=n, secrets=len(found) or None)

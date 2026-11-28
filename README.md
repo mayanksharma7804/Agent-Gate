@@ -47,6 +47,7 @@ State lives in `~/.agentgate/` (override with `AGENTGATE_HOME`). The policy come
 | **Poisoning heuristics:** override/concealment phrases, fake `<IMPORTANT>` tags, sensitive paths, invisible Unicode (zero-width, bidi, tag block, decoded), base64 payloads | `tools/list` | MCP03 |
 | **Argument policy:** path allow/deny globs (with `~` and `../` normalised), shell metacharacters, traversal, egress allowlist, SSRF (private, link-local, metadata, decimal/hex IPs) | `tools/call` | MCP02, MCP05 |
 | **Secrets/PII:** AWS, GitHub, OpenAI, Groq, Slack, Google keys, private keys, JWTs, high-entropy strings, **Aadhaar (Verhoeff-checked)**, PAN | `tools/call` args and results | MCP01 |
+| **Taint tracker:** data from sensitive tool results (or any result holding a secret) reappearing in a later call to *any* server, even URL- or base64-encoded | `tools/call` | MCP10 |
 | **Result scanner:** indirect prompt injection in tool output, flagged and annotated (never silently dropped) | `tools/call`, `resources/read` | MCP06 |
 
 Tools that are flagged, or that changed since approval, are **removed from `tools/list`**, so the model never sees the poisoned description. Calls to them are denied with a JSON-RPC error. If a detector crashes, the message is denied (**fail closed**).
@@ -61,7 +62,8 @@ Tools that are flagged, or that changed since approval, are **removed from `tool
 
 - [x] stdio relay, JSON-RPC framing, fail-closed errors, JSONL audit log
 - [x] YAML policy engine (allow / deny / ask), manifest pinning, poisoning heuristics, args policy, secrets/PII
-- [ ] Taint tracker: source→sink exfiltration flows, lethal-trifecta warning
+- [x] Taint tracker: cross-server source→sink flows (winnowed fingerprints, exact secrets, URL/base64 decoding)
+- [ ] Lethal-trifecta posture warning
 - [ ] Prompt-injection classifier layer and optional LLM judge
 - [ ] Streamable HTTP proxy
 - [ ] `agentgate scan-config` with SARIF output

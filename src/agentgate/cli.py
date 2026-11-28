@@ -18,6 +18,7 @@ from agentgate import __version__
 from agentgate.approvals import make_approver
 from agentgate.audit import AuditLog
 from agentgate.detectors.manifest_guard import PinStore
+from agentgate.detectors.taint import TaintStore
 from agentgate.pipeline import Pipeline
 from agentgate.policy import load_policy
 
@@ -61,11 +62,13 @@ def wrap(
     session = uuid.uuid4().hex[:12]
     log = AuditLog(audit or audit_path(), session=session, server=server, client=client)
     store = PinStore(pins_path())
-    pipe = Pipeline(pol, server, store, log, make_approver(pol.defaults.approvals))
+    taint = TaintStore(home() / "taint.db")
+    pipe = Pipeline(pol, server, store, log, make_approver(pol.defaults.approvals), taint)
     try:
         code = asyncio.run(run_stdio_proxy(command, pipe))
     finally:
         store.close()
+        taint.close()
         log.close()
     raise typer.Exit(code)
 

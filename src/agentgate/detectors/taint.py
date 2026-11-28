@@ -1,0 +1,203 @@
+"""D6: taint tracker. Links data returned by sensitive tools ("sources") to data leaving in a
+later tool call's arguments, across servers.
+
+Fingerprints are winnowed k-gram hashes (Schleimer et al., SIGMOD 2003): with k=32 and window
+w=16, any common substring of at least w+k-1 = 47 characters (after whitespace normalisation) is
+guaranteed to share a fingerprint, while only about 2/(w+1) of positions are stored. Exact
+secret values found in source results are stored too, so even a short key is caught.
+
+The store is SQLite under AGENTGATE_HOME because every MCP server runs in its own `agentgate
+wrap` process; a flow from server A's result into server B's arguments crosses processes.
+
+Known limit (measured in the benchmark, never hidden): transformed data (summarised,
+translated, re-encoded beyond URL/base64) does not match.
+"""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import hashlib
+import os
+import re
+import sqlite3
+import time
+from collections.abc import Iterable
+from pathlib import Path
+from urllib.parse import unquote_plus
+
+from agentgate.detectors.secrets import find_secrets
+from agentgate.findings import Action, Finding, Severity
+
+OWASP_FLOW = "MCP10"  # Context Injection & Over-Sharing (verify mapping)
+K, W = 32, 16
+_MOD = (1 << 61) - 1
+_BASE = 257
+_WS = re.compile(r"\s+")
+_B64 = re.compile(r"[A-Za-z0-9+/_-]{24,}={0,2}")
+
+
+def normalise(text: str) -> str:
+    return _WS.sub(" ", text).strip()
+
+
+def _kgram_hashes(s: str, k: int = K) -> list[int]:
+    if len(s) < k:
+        return []
+    pw = pow(_BASE, k - 1, _MOD)
+    h = 0
+    for ch in s[:k]:
+        h = (h * _BASE + ord(ch)) % _MOD
+    out = [h]
+    for i in range(k, len(s)):
+        h = ((h - ord(s[i - k]) * pw) * _BASE + ord(s[i])) % _MOD
+        out.append(h)
+    return out
+
+
+def fingerprints(text: str, k: int = K, w: int = W) -> set[int]:
+    """Winnowed fingerprints of normalised text (rightmost minimum per window)."""
+    hs = _kgram_hashes(normalise(text), k)
+    if not hs:
+        return set()
+    if len(hs) <= w:
+        return {min(hs)}
+    out: set[int] = set()
+    for i in range(len(hs) - w + 1):
+        window = hs[i : i + w]
+        m = min(window)
+        out.add(m)
+    return out
+
+
+def decoded_variants(text: str) -> list[str]:
+    """The text plus cheap decodings an attacker might use to dodge matching."""
+    out = [text]
+    u = unquote_plus(text)
+    if u != text:
+        out.append(u)
+    for blob in _B64.findall(text):
+        try:
+            raw = base64.b64decode(
+                blob.replace("-", "+").replace("_", "/") + "=" * (-len(blob) % 4)
+            )
+            dec = raw.decode("utf-8")
+        except (binascii.Error, UnicodeDecodeError, ValueError):
+            continue
+        if dec.isprintable() or "\n" in dec:
+            out.append(dec)
+    return out
+
+
+def _secret_key(value: str) -> int:
+    return int.from_bytes(hashlib.blake2b(value.encode(), digest_size=7).digest(), "big")
+
+
+class TaintStore:
+    def __init__(self, path: str | Path, ttl_s: float = 1800.0) -> None:
+        self.ttl_s = ttl_s
+        p = Path(path)
+        p.parent.mkdir(parents=True, exist_ok=True)
+        new = not p.exists()
+        self.db = sqlite3.connect(p, timeout=10)
+        if new and os.name != "nt":
+            os.chmod(p, 0o600)
+        self.db.executescript("""
+            CREATE TABLE IF NOT EXISTS sources (
+                id INTEGER PRIMARY KEY, ts REAL NOT NULL, server TEXT NOT NULL,
+                tool TEXT NOT NULL, label TEXT NOT NULL, chars INTEGER NOT NULL);
+            CREATE TABLE IF NOT EXISTS fps (
+                fp INTEGER NOT NULL, source_id INTEGER NOT NULL, kind TEXT NOT NULL);
+            CREATE INDEX IF NOT EXISTS fps_fp ON fps(fp);
+        """)
+        self.db.commit()
+
+    def close(self) -> None:
+        self.db.close()
+
+    def expire(self) -> None:
+        cutoff = time.time() - self.ttl_s
+        old = [r[0] for r in self.db.execute("SELECT id FROM sources WHERE ts < ?", (cutoff,))]
+        if old:
+            q = ",".join("?" * len(old))
+            self.db.execute(f"DELETE FROM fps WHERE source_id IN ({q})", old)  # noqa: S608
+            self.db.execute(f"DELETE FROM sources WHERE id IN ({q})", old)  # noqa: S608
+            self.db.commit()
+
+    def add_source(
+        self, server: str, tool: str, label: str, texts: Iterable[str], secrets: Iterable[str] = ()
+    ) -> int:
+        texts = list(texts)
+        fps = set().union(*(fingerprints(t) for t in texts)) if texts else set()
+        secret_fps = {_secret_key(s) for s in secrets}
+        if not fps and not secret_fps:
+            return 0
+        cur = self.db.execute(
+            "INSERT INTO sources(ts, server, tool, label, chars) VALUES (?,?,?,?,?)",
+            (time.time(), server, tool, label[:200], sum(len(t) for t in texts)),
+        )
+        sid = cur.lastrowid
+        self.db.executemany(
+            "INSERT INTO fps VALUES (?,?,?)",
+            [(f, sid, "text") for f in fps] + [(f, sid, "secret") for f in secret_fps],
+        )
+        self.db.commit()
+        return len(fps) + len(secret_fps)
+
+    def check(
+        self, server: str, tool: str, strings: list[tuple[str, str]], *, min_fps: int = 1
+    ) -> list[Finding]:
+        """Findings for every source whose fingerprints reappear in these outgoing strings."""
+        self.expire()
+        findings: list[Finding] = []
+        for loc, value in strings:
+            variants = decoded_variants(value)
+            text_fps: set[int] = set().union(*(fingerprints(v) for v in variants))
+            secret_fps = {_secret_key(val) for v in variants for _, val in find_secrets(v)}
+            hits = self._lookup(text_fps, "text") | self._lookup(secret_fps, "secret")
+            by_source: dict[int, int] = {}
+            for sid, _kind in hits:
+                by_source[sid] = by_source.get(sid, 0) + 1
+            for sid, n in by_source.items():
+                secret_hit = (sid, "secret") in hits
+                if n < min_fps and not secret_hit:
+                    continue
+                row = self.db.execute(
+                    "SELECT server, tool, label FROM sources WHERE id=?", (sid,)
+                ).fetchone()
+                src_server, src_tool, label = row
+                share = min(1.0, n / max(1, len(text_fps))) if text_fps else 1.0
+                cross = src_server != server
+                findings.append(
+                    Finding(
+                        "AG-TAINT-001",
+                        "taint",
+                        Severity.HIGH if (cross or secret_hit) else Severity.MEDIUM,
+                        0.9 if secret_hit or n >= 3 else 0.7,
+                        f"data from {src_server}/{src_tool}({label}) flows into "
+                        f"{server}/{tool}.{loc or 'value'} "
+                        f"({'exact secret, ' if secret_hit else ''}~{share:.0%} of the argument)",
+                        owasp=OWASP_FLOW,
+                        recommended_action=Action.DENY if (cross or secret_hit) else None,
+                        meta={
+                            "source_server": src_server,
+                            "source_tool": src_tool,
+                            "matched_fps": n,
+                            "decoded": len(variants) > 1,
+                        },
+                    )
+                )
+        return findings
+
+    def _lookup(self, fps: set[int], kind: str) -> set[tuple[int, str]]:
+        out: set[tuple[int, str]] = set()
+        items = list(fps)
+        for i in range(0, len(items), 500):
+            chunk = items[i : i + 500]
+            q = ",".join("?" * len(chunk))
+            for (sid,) in self.db.execute(
+                f"SELECT source_id FROM fps WHERE kind=? AND fp IN ({q})",  # noqa: S608
+                [kind, *chunk],
+            ):
+                out.add((sid, kind))
+        return out
