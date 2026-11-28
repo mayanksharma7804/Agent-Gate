@@ -10,6 +10,7 @@
 
 - docs/owasp_mapping.md and docs/threat_model.md (Week 0)
 - docs/related_work.md (Cisco MCP Scanner and Snyk Agent Scan, from their READMEs)
+- Hypothesis fuzz tests: random bytes and malformed JSON-RPC never crash the pipeline
 - `agentgate scan-config` (D7): AG-CFG-001..005, SARIF 2.1.0 output; config paths need re-checking per client docs
 - Lethal-trifecta posture warning (AG-POSTURE-001)
 - End-to-end exfil test across two wrapped servers (bench/attacks/exfil_subtle_01)
