@@ -35,6 +35,7 @@ Useful commands:
 agentgate pins                       # pinned tool definitions and their status
 agentgate approve weather            # review and approve new/changed tool definitions
 agentgate logs --findings            # recent audit events that had findings
+agentgate scan-config --sarif r.sarif  # audit client MCP configs (Claude, Cursor, VS Code, ...)
 ```
 
 State lives in `~/.agentgate/` (override with `AGENTGATE_HOME`). The policy comes from `--policy`, then `AGENTGATE_POLICY`, then the bundled [`policies/default.yaml`](policies/default.yaml).
@@ -66,7 +67,7 @@ Tools that are flagged, or that changed since approval, are **removed from `tool
 - [x] Lethal-trifecta posture warning (once per session, across all wrapped servers)
 - [ ] Prompt-injection classifier layer and optional LLM judge
 - [ ] Streamable HTTP proxy
-- [ ] `agentgate scan-config` with SARIF output
+- [x] `agentgate scan-config` with SARIF output (secrets, unpinned packages, broad roots, plain HTTP, unwrapped servers)
 - [ ] Splunk HEC sink, Sigma rules, dashboard, docker-compose lab
 - [ ] AgentGate-Bench: 60+ attacks, 40+ benign manifests, frozen-rule evaluation
 

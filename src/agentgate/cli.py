@@ -156,3 +156,31 @@ def logs(
 def version() -> None:
     """Print the version."""
     typer.echo(__version__)
+
+
+@app.command("scan-config")
+def scan_config(
+    paths: Annotated[
+        list[Path] | None, typer.Argument(help="Config files (default: known)")
+    ] = None,
+    sarif: Annotated[Path | None, typer.Option(help="Write SARIF 2.1.0 to this file.")] = None,
+) -> None:
+    """Statically audit MCP client config files (Claude Desktop, Cursor, VS Code, ...)."""
+    from agentgate.config_audit import audit_file, default_config_paths, to_sarif
+
+    files = [p for p in (paths or default_config_paths()) if p.is_file()]
+    findings = [f for p in files for f in audit_file(p)]
+    t = Table("severity", "rule", "server", "file", "message")
+    colors = {"high": "red", "critical": "red", "medium": "yellow"}
+    for f in findings:
+        sev = f.severity.value
+        t.add_row(
+            f"[{colors.get(sev, 'white')}]{sev}[/]", f.rule, f.server, Path(f.file).name, f.message
+        )
+    out = Console()
+    out.print(f"Scanned {len(files)} config file(s): " + ", ".join(str(p) for p in files))
+    out.print(t)
+    if sarif:
+        sarif.write_text(json.dumps(to_sarif(findings), indent=2), encoding="utf-8")
+        out.print(f"SARIF written to {sarif}")
+    raise typer.Exit(1 if any(f.severity.value in ("high", "critical") for f in findings) else 0)
