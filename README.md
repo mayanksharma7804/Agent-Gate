@@ -76,4 +76,6 @@ pip install -e ".[dev]"
 pytest -q && ruff check . && mypy
 ```
 
+See [docs/threat_model.md](docs/threat_model.md) and [docs/owasp_mapping.md](docs/owasp_mapping.md).
+
 Licence: Apache-2.0. To report a vulnerability, see SECURITY.md.

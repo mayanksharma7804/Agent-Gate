@@ -8,12 +8,10 @@
 - 4 attack servers in bench/attacks, 2 benign toy servers
 - 38 tests passing (unit + end-to-end with the official MCP client)
 
+- docs/owasp_mapping.md and docs/threat_model.md (Week 0)
+
 ## Next
-1. docs/owasp_mapping.md: use the official 2025 list (from github.com/OWASP/www-project-mcp-top-10):
-   MCP01 Token Mismanagement & Secret Exposure · MCP02 Privilege Escalation via Scope Creep ·
-   MCP03 Tool Poisoning · MCP04 Software Supply Chain Attacks & Dependency Tampering ·
-   MCP05 Command Injection & Execution · MCP06 Prompt Injection via Contextual Payloads ·
-   MCP07 Insufficient Authentication & Authorization · MCP08 Lack of Audit and Telemetry ·
-   MCP09 Shadow MCP Servers · MCP10 Context Injection & Over-Sharing
-2. docs/threat_model.md, docs/related_work.md (fill from real tool READMEs, not memory)
+1. docs/related_work.md: read the real READMEs of Cisco MCP Scanner, Snyk Agent Scan and mcpwall
+   (not from memory) and write a does / doesn't-do table
+2. Verify MITRE ATLAS technique IDs on atlas.mitre.org and fill the `atlas` field of findings
 3. D6 taint tracker (Week 5), then the HTTP proxy, scan-config, Splunk pack, benchmark
