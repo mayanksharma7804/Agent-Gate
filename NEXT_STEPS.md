@@ -9,9 +9,10 @@
 - 38 tests passing (unit + end-to-end with the official MCP client)
 
 - docs/owasp_mapping.md and docs/threat_model.md (Week 0)
+- docs/related_work.md (Cisco MCP Scanner and Snyk Agent Scan, from their READMEs)
 
 ## Next
-1. docs/related_work.md: read the real READMEs of Cisco MCP Scanner, Snyk Agent Scan and mcpwall
-   (not from memory) and write a does / doesn't-do table
+0. Push to github.com/mayanksharma7804/Agent-Gate (blocked: GitHub account not linked to Claude)
+1. Add mcpwall to docs/related_work.md once its repo/README is found
 2. Verify MITRE ATLAS technique IDs on atlas.mitre.org and fill the `atlas` field of findings
 3. D6 taint tracker (Week 5), then the HTTP proxy, scan-config, Splunk pack, benchmark
