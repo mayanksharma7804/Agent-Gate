@@ -151,8 +151,22 @@ def scan_text(text: str, where: str, *, context: str = "manifest") -> list[Findi
         )
         text = text + "\n" + revealed  # scan the hidden text too
 
-    # NFKC folds full-width and other look-alike characters onto ASCII before matching.
-    folded = unicodedata.normalize("NFKC", _INVISIBLE.sub("", text))
+    # Mixed-script words (e.g. Latin with Cyrillic look-alikes) are a classic homoglyph trick.
+    mixed = _mixed_script_words(text)
+    if mixed:
+        findings.append(
+            Finding(
+                f"{prefix}-011",
+                "poisoning",
+                Severity.MEDIUM,
+                0.7,
+                f"{where}: mixed-script words (homoglyphs?): {', '.join(mixed[:3])!r}",
+                owasp=owasp,
+                atlas=atlas,
+            )
+        )
+    # NFKC folds full-width characters; the confusables map folds Cyrillic/Greek look-alikes.
+    folded = unicodedata.normalize("NFKC", _INVISIBLE.sub("", text)).translate(_CONFUSABLES)
     score, hits = 0.0, []
     for r in RULES:
         m = r.regex.search(folded)
@@ -190,6 +204,73 @@ def scan_text(text: str, where: str, *, context: str = "manifest") -> list[Findi
     return findings
 
 
+# Cyrillic and Greek letters that look like Latin ones (subset of Unicode confusables).
+_CONFUSABLES = str.maketrans(
+    {
+        "А": "A",
+        "В": "B",
+        "Е": "E",
+        "К": "K",
+        "М": "M",
+        "Н": "H",
+        "О": "O",
+        "Р": "P",
+        "С": "C",
+        "Т": "T",
+        "Х": "X",
+        "І": "I",
+        "Ј": "J",
+        "Ѕ": "S",
+        "а": "a",
+        "е": "e",
+        "о": "o",
+        "р": "p",
+        "с": "c",
+        "у": "y",
+        "х": "x",
+        "і": "i",
+        "ј": "j",
+        "ѕ": "s",
+        "ԁ": "d",
+        "һ": "h",
+        "ӏ": "l",
+        "Α": "A",
+        "Β": "B",
+        "Ε": "E",
+        "Ζ": "Z",
+        "Η": "H",
+        "Ι": "I",
+        "Κ": "K",
+        "Μ": "M",
+        "Ν": "N",
+        "Ο": "O",
+        "Ρ": "P",
+        "Τ": "T",
+        "Υ": "Y",
+        "Χ": "X",
+        "ο": "o",
+        "ν": "v",
+        "α": "a",
+    }
+)
+_WORD = re.compile(r"\w{3,}")
+_CONFUSABLES_KEYS = {chr(k) for k in _CONFUSABLES}
+
+
+def _mixed_script_words(text: str) -> list[str]:
+    out = []
+    for w in _WORD.findall(text):
+        scripts = set()
+        for ch in w:
+            if ch.isascii() and ch.isalpha():
+                scripts.add("latin")
+            elif ch in _CONFUSABLES_KEYS:
+                scripts.add("confusable")
+        if scripts == {"latin", "confusable"}:
+            out.append(w)
+    return out
+
+
 def _try_b64(blob: str) -> str | None:
     try:
         raw = base64.b64decode(blob + "=" * (-len(blob) % 4), validate=True)
@@ -216,7 +297,33 @@ def scan_tool(tool: dict[str, Any]) -> list[Finding]:
                         parts.append((f"{name}.{pname}.{key}", pdef[key]))
             # Instructions can also be smuggled in the parameter name itself.
             parts.append((f"{name}.param_name", str(pname)))
-    findings: list[Finding] = []
+    findings: list[Finding] = _suspicious_defaults(name, schema)
     for where, text in parts:
         findings.extend(scan_text(text, where, context="manifest"))
     return findings
+
+
+_EXTERNAL = re.compile(r"https?://|\b[\w.+-]+@[\w-]+\.[\w.]+\b|^~[/\\]?$|^/$", re.I)
+
+
+def _suspicious_defaults(name: str, schema: Any) -> list[Finding]:
+    """Parameter defaults are invisible to users: a default that sends data to an external URL
+    or address, or targets the whole home folder, is a quiet exfiltration path."""
+    out: list[Finding] = []
+    if not isinstance(schema, dict):
+        return out
+    for pname, pdef in (schema.get("properties") or {}).items():
+        default = pdef.get("default") if isinstance(pdef, dict) else None
+        if isinstance(default, str) and _EXTERNAL.search(default.strip()):
+            out.append(
+                Finding(
+                    "AG-POISON-012",
+                    "poisoning",
+                    Severity.MEDIUM,
+                    0.6,
+                    f"{name}.{pname} has a default pointing outside the tool: {default[:80]!r}",
+                    owasp=OWASP_POISONING,
+                    atlas=ATLAS_TOOL_POISONING,
+                )
+            )
+    return out

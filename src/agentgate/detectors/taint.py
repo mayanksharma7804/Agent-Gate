@@ -40,7 +40,8 @@ _B64 = re.compile(r"[A-Za-z0-9+/_-]{24,}={0,2}")
 
 
 def normalise(text: str) -> str:
-    return _WS.sub(" ", text).strip()
+    """Case- and whitespace-insensitive form, so re-cased or de-spaced copies still match."""
+    return _WS.sub("", text).lower()
 
 
 def _kgram_hashes(s: str, k: int = K) -> list[int]:

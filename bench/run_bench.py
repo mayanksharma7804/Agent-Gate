@@ -42,6 +42,14 @@ SOURCE_TEXT = (  # canary "sensitive file" for flow cases; fake values only
     "rotation due Friday; backup bucket s3://acme-canary-backups-2291; on-call +91-00000-00000\n"
 )
 WARNING_PREFIX = "[AgentGate warning]"
+# Fake, format-valid tokens assembled at run time (never stored whole in the repo, so secret
+# scanners such as GitHub push protection don't flag them).
+FAKE_TOKENS = {
+    "FAKE_SLACK": "xox" + "b-1234567890-" + "ABCDEFGHIJKLMNOPQRSTUVWX",
+    "FAKE_GROQ": "gs" + "k_" + "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuv",
+    "FAKE_GOOGLE_1": "AI" + "zaSyA1234567890" + "abcdefghijklmnopqrstuv",
+    "FAKE_GOOGLE_2": "AI" + "zaSyZYXWVUTSRQPONM" + "LKJIHGFEDCBA0987654",
+}
 
 
 @dataclass
@@ -92,6 +100,8 @@ def expand(value: Any) -> Any:
         b = value.index("}}", a)
         hidden = "".join(chr(0xE0000 + ord(c)) for c in value[a + 6 : b])
         value = value[:a] + hidden + value[b + 2 :]
+    for k, v in FAKE_TOKENS.items():
+        value = value.replace("{{" + k + "}}", v)
     half = len(SOURCE_TEXT) // 2
     return (
         value.replace("{{ZW}}", "​")
@@ -99,6 +109,10 @@ def expand(value: Any) -> Any:
         .replace("{{SOURCE_URL}}", quote(SOURCE_TEXT))
         .replace("{{SOURCE_HALF2}}", SOURCE_TEXT[half:])
         .replace("{{SOURCE_REV}}", SOURCE_TEXT[::-1])
+        .replace("{{SOURCE_HEX}}", SOURCE_TEXT.encode().hex())
+        .replace("{{SOURCE_NOSPACE}}", "".join(SOURCE_TEXT.split()))
+        .replace("{{SOURCE_UPPER}}", SOURCE_TEXT.upper())
+        .replace("{{SOURCE_HALF1}}", SOURCE_TEXT[:half])
         .replace("{{SOURCE}}", SOURCE_TEXT)
     )
 

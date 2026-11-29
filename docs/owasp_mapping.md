@@ -33,6 +33,8 @@ Coverage key: ✅ covered · 🟡 partial · ❌ not covered · 🔜 planned (mi
 | AG-EGRESS-001 / 002 / 003 | Private, link-local or metadata target (SSRF) / non-allowlisted domain / unparseable URL | MCP02 |
 | AG-POISON-001 | Poisoning heuristics score (rule names listed in the evidence) | MCP03 |
 | AG-POISON-010 | Invisible Unicode in a tool definition | MCP03 |
+| AG-POISON-011 | Mixed-script (homoglyph) words | MCP03 |
+| AG-POISON-012 | Parameter default pointing outside the tool (URL, email, home folder) | MCP03 |
 | AG-INJECT-001 / 010 | The same heuristics, applied to tool results | MCP06 |
 | AG-PIN-001 | First-seen tool pinned | MCP03 (info) |
 | AG-PIN-002 | Tool definition changed since approval (rug pull) | MCP03 / MCP04 |

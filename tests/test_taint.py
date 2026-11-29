@@ -114,3 +114,9 @@ async def test_pipeline_blocks_exfil_across_processes(tmp_path):
     )
     err = json.loads(out.reply)["error"]
     assert "AG-TAINT-001" in err["data"]["agentgate"]["findings"]
+
+
+def test_flow_survives_recasing_and_whitespace_removal(store):
+    store.add_source("filesystem", "read_file", "notes", [KEY])
+    assert store.check("w", "f", [("a", KEY.upper())])
+    assert store.check("w", "f", [("a", "".join(KEY.split()))])

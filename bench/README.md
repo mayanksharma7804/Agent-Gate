@@ -28,6 +28,11 @@ each through the real pipeline and writes `labels.csv` and `docs/results.md`.
 2. From now on, tuning may only look at **dev** misses (`--split dev`, the default).
 3. Before reading test again: tag `bench-freeze`, run `--split test` once, and report it as is.
 4. Add the held-out red-team set (cases written by someone else) as a third split.
+5. 29 Nov 2026 (evening): **corpus v2** added 43 new cases in new families (103 total). Tuned on
+   the **dev** split only (homoglyph folding and mixed-script detection, suspicious parameter
+   defaults, case/whitespace-insensitive taint fingerprints): dev recall 67% → 77%, dev false
+   positives unchanged. Then **freeze 2** (the commit that adds this line); the v2 test cases are
+   read once afterwards and reported as they are.
 
 Known limitation: with 2–4 families per category, the hash split is unbalanced (some
 categories land entirely in dev or entirely in test). More families per category will fix it.
