@@ -10,14 +10,25 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, TextIO
 
-from agentgate.findings import Finding
+from agentgate.findings import Finding, Severity
+
+_SEV_ORDER = [s.value for s in Severity]
 
 
 class AuditLog:
     """Thread-safe JSONL writer. sink: a file path, or "stderr"."""
 
-    def __init__(self, sink: str | Path, *, session: str, server: str, client: str = "unknown"):
+    def __init__(
+        self,
+        sink: str | Path,
+        *,
+        session: str,
+        server: str,
+        client: str = "unknown",
+        extra_sinks: list[Any] | None = None,
+    ):
         self.session, self.server, self.client = session, server, client
+        self.extra_sinks = extra_sinks or []
         self._lock = threading.Lock()
         self._fh: TextIO
         if str(sink) == "stderr":
@@ -52,6 +63,10 @@ class AuditLog:
                 rec[k] = v
         if findings:
             rec["findings"] = [f.to_dict() for f in findings]
+            # Flattened fields: SIEM rules match on these instead of nested arrays.
+            rec["finding_ids"] = sorted({f.id for f in findings})
+            rec["owasp"] = sorted({f.owasp for f in findings if f.owasp})
+            rec["severity"] = max((f.severity.value for f in findings), key=_SEV_ORDER.index)
         if latency_ms is not None:
             rec["latency_ms"] = round(latency_ms, 3)
         rec.update({k: v for k, v in extra.items() if v is not None})
@@ -59,6 +74,8 @@ class AuditLog:
         with self._lock:
             self._fh.write(line + "\n")
             self._fh.flush()
+        for sink in self.extra_sinks:
+            sink.send(rec)
         return rec
 
     def close(self) -> None:

@@ -21,6 +21,7 @@ from agentgate.detectors.manifest_guard import PinStore
 from agentgate.detectors.taint import TaintStore
 from agentgate.pipeline import Pipeline
 from agentgate.policy import load_policy
+from agentgate.sinks import HecSink
 
 app = typer.Typer(
     help="AgentGate: runtime security gateway for MCP servers.",
@@ -60,7 +61,14 @@ def wrap(
 
     pol = load_policy(policy)
     session = uuid.uuid4().hex[:12]
-    log = AuditLog(audit or audit_path(), session=session, server=server, client=client)
+    hec = HecSink.from_env()
+    log = AuditLog(
+        audit or audit_path(),
+        session=session,
+        server=server,
+        client=client,
+        extra_sinks=[hec] if hec else None,
+    )
     store = PinStore(pins_path())
     taint = TaintStore(home() / "taint.db")
     pipe = Pipeline(pol, server, store, log, make_approver(pol.defaults.approvals), taint)
@@ -70,6 +78,8 @@ def wrap(
         store.close()
         taint.close()
         log.close()
+        if hec:
+            hec.close()
     raise typer.Exit(code)
 
 
@@ -213,10 +223,15 @@ def serve(
     store = PinStore(pins_path())
     taint = TaintStore(home() / "taint.db")
     approver = make_approver(pol.defaults.approvals)
+    hec = HecSink.from_env()
 
     def make_pipeline(session: str) -> Pipeline:
         log = AuditLog(
-            audit_path(), session=f"http-{uuid.uuid4().hex[:8]}", server=server, client=client
+            audit_path(),
+            session=f"http-{uuid.uuid4().hex[:8]}",
+            server=server,
+            client=client,
+            extra_sinks=[hec] if hec else None,
         )
         return Pipeline(pol, server, store, log, approver, taint)
 
@@ -227,3 +242,5 @@ def serve(
     finally:
         store.close()
         taint.close()
+        if hec:
+            hec.close()
