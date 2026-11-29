@@ -43,6 +43,7 @@ Coverage key: ✅ covered · 🟡 partial · ❌ not covered · 🔜 planned (mi
 | AG-PIN-004 | Call to a tool never seen in `tools/list` | MCP03 |
 | AG-SHADOW-001 / 002 | Tool-name collision / description references another server's tool | MCP03 |
 | AG-TAINT-001 | Data from a source result reappears in a later tool call (exfil flow) | MCP10 |
+| AG-TAINT-002 | Specific identifiers from a source reused in a later call (paraphrased leak) | MCP10 |
 | AG-POSTURE-001 | Lethal trifecta: private data + untrusted content + external sink | MCP02 |
 | AG-CFG-001…005 | `scan-config`: config secret / unpinned package / broad root / no TLS / unwrapped server | MCP01 / MCP04 / MCP02 / MCP07 / MCP09 |
 | AG-ERR-001 | Detector crashed (fail closed) | — |

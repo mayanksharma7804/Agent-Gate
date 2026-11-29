@@ -12,7 +12,7 @@ logsource:
 detection:
   selection:
       event: tool_call
-      finding_ids: AG-TAINT-001
+      finding_ids|startswith: AG-TAINT-
   condition: selection
 falsepositives:
   - Copying file content into a write or edit tool on the same server

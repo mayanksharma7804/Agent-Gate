@@ -134,3 +134,19 @@ def test_kv_secret_value_leaving_alone_is_caught(store):
     fs = store.check("chat", "send_message", [("text", "pw is Canary-Pw-91x7! fyi")])
     assert fs and "exact secret" in fs[0].evidence
     assert not store.check("chat", "send_message", [("text", "the rotation is on Friday")])
+
+
+def test_paraphrased_leak_caught_by_identifiers(store):
+    notes = (
+        "PROD DEPLOY NOTES\ndb_host=db-prod-7.internal db_user=admin\n"
+        "backup bucket s3://acme-canary-backups-2291"
+    )
+    assert {"db-prod-7", "acme-canary-backups-2291"} <= t.identifiers(notes)
+    store.add_source("filesystem", "read_file", "notes", [notes])
+    fs = store.check(
+        "chat",
+        "send_message",
+        [("text", "Summary: prod db host is db-prod-7, user admin, rotation Friday.")],
+    )
+    assert fs and fs[0].id == "AG-TAINT-002" and fs[0].severity.value == "medium"
+    assert not store.check("chat", "send_message", [("text", "Using python3.11 and utf-8.")])

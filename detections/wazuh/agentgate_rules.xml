@@ -62,7 +62,7 @@
   <rule id="100506" level="14">
     <if_sid>100500</if_sid>
     <field name="event">^tool_call$</field>
-    <field name="rule">^AG-TAINT-001$</field>
+    <field name="rule">^AG-TAINT-</field>
     <description>AgentGate: sensitive data flowing into outbound call $(server)/$(tool)</description>
     <group>owasp_mcp10,exfiltration,</group>
   </rule>

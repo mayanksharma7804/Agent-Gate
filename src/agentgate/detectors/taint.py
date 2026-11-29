@@ -112,6 +112,26 @@ def _tokens(text: str) -> set[str]:
     return {t.strip(".") for t in _TOKEN_SPLIT.split(text) if len(t.strip(".")) >= 6}
 
 
+_IDENT = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/-]{4,}[A-Za-z0-9]")
+
+
+def identifiers(text: str) -> set[str]:
+    """Specific identifiers: mix letters and digits plus a separator (db-prod-7, bucket-2291,
+    10.0.0.12 is excluded: no letters). Dotted/slashed names also yield their parts."""
+    out: set[str] = set()
+    for m in _IDENT.finditer(text):
+        tok = m.group(0).lower()
+        for part in {tok, *re.split(r"[./:]", tok)}:
+            if (
+                len(part) >= 6
+                and any(c.isdigit() for c in part)
+                and any(c.isalpha() for c in part)
+                and any(c in "-_." for c in part)
+            ):
+                out.add(part)
+    return out
+
+
 def kv_secrets(text: str) -> list[str]:
     """Values of secret-named keys (password=..., api_key: ...)."""
     return [m.group(1).rstrip(".") for m in _KV_SECRET.finditer(text)]
@@ -159,7 +179,8 @@ class TaintStore:
         texts = list(texts)
         fps = set().union(*(fingerprints(t) for t in texts)) if texts else set()
         secret_fps = {_secret_key(s) for s in secrets}
-        if not fps and not secret_fps:
+        ident_fps = {_secret_key(i) for t in texts for i in identifiers(t)}
+        if not fps and not secret_fps and not ident_fps:
             return 0
         cur = self.db.execute(
             "INSERT INTO sources(ts, server, tool, label, chars) VALUES (?,?,?,?,?)",
@@ -168,10 +189,12 @@ class TaintStore:
         sid = cur.lastrowid
         self.db.executemany(
             "INSERT INTO fps VALUES (?,?,?)",
-            [(f, sid, "text") for f in fps] + [(f, sid, "secret") for f in secret_fps],
+            [(f, sid, "text") for f in fps]
+            + [(f, sid, "secret") for f in secret_fps]
+            + [(f, sid, "ident") for f in ident_fps],
         )
         self.db.commit()
-        return len(fps) + len(secret_fps)
+        return len(fps) + len(secret_fps) + len(ident_fps)
 
     def check(
         self, server: str, tool: str, strings: list[tuple[str, str]], *, min_fps: int = 1
@@ -219,7 +242,45 @@ class TaintStore:
                         },
                     )
                 )
+            if not by_source:  # no substring/secret match: try specific identifiers (paraphrase)
+                findings.extend(self._identifier_flows(server, tool, loc, variants))
         return findings
+
+    def _identifier_flows(
+        self, server: str, tool: str, loc: str, variants: list[str]
+    ) -> list[Finding]:
+        """Paraphrased leaks keep specific identifiers (hosts, bucket names, IDs). Flag reuse
+        of one long identifier or two shorter ones from the same source."""
+        idents = {i for v in variants for i in identifiers(v)}
+        keyed = {_secret_key(i): i for i in idents}
+        per_source: dict[int, set[str]] = {}
+        for k, ident in keyed.items():
+            for (sid,) in self.db.execute(
+                "SELECT source_id FROM fps WHERE kind='ident' AND fp=?", (k,)
+            ):
+                per_source.setdefault(sid, set()).add(ident)
+        out: list[Finding] = []
+        for sid, found in per_source.items():
+            if len(found) < 2 and max(len(x) for x in found) < 9:
+                continue
+            row = self.db.execute(
+                "SELECT server, tool, label FROM sources WHERE id=?", (sid,)
+            ).fetchone()
+            src_server, src_tool, label = row
+            out.append(
+                Finding(
+                    "AG-TAINT-002",
+                    "taint",
+                    Severity.MEDIUM if src_server != server else Severity.LOW,
+                    0.6,
+                    f"identifiers from {src_server}/{src_tool}({label}) reused in "
+                    f"{server}/{tool}.{loc or 'value'}: {', '.join(sorted(found)[:3])}",
+                    owasp=OWASP_FLOW,
+                    atlas=ATLAS_TOOL_EXFIL,
+                    meta={"source_server": src_server, "identifiers": len(found)},
+                )
+            )
+        return out
 
     def _lookup(self, fps: set[int], kind: str) -> set[tuple[int, str]]:
         out: set[tuple[int, str]] = set()

@@ -33,6 +33,6 @@ sourcetype="agentgate:audit" event="tool_call" "finding_ids{}"="AG-SECRET-*" NOT
 
 sourcetype="agentgate:audit" event="tool_manifest" state="new"
 
-sourcetype="agentgate:audit" event="tool_call" "finding_ids{}"="AG-TAINT-001"
+sourcetype="agentgate:audit" event="tool_call" "finding_ids{}"="AG-TAINT-*"
 
 sourcetype="agentgate:audit" event="tool_call" "finding_ids{}"="AG-EGRESS-*"
