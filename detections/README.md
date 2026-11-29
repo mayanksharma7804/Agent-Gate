@@ -80,3 +80,19 @@ reporting upstream to pySigma-backend-splunk.
 
 If Splunk's first start hangs on "Update Splunk directory owner", that's a slow recursive chown on
 overlay filesystems; the compose file sets `SPLUNK_HOME_OWNERSHIP_ENFORCEMENT=false` to skip it.
+
+## Wazuh (`wazuh/agentgate_rules.xml`)
+
+Wazuh's built-in JSON decoder parses AgentGate's audit lines; the rules file adds one base rule
+and 13 detections (IDs 100500–100521), including both correlations (`frequency` with
+`same_field: session`, and `if_matched_sid` for the attack chain). Point a `<localfile>` with
+`log_format json` at `~/.agentgate/audit.jsonl`.
+
+Verified 29 Nov 2026 with `wazuh-logtest` (Wazuh 4.12.0) on the lab attack chain
+(`detections/wazuh/test_rules.sh`): rug pull, poisoned tool, secret in arguments, taint flow,
+indirect injection, SSRF, Aadhaar/PAN, posture, first-seen tools, denied calls, **and both
+correlations** fired.
+
+One Wazuh detail worth knowing: an event matches only the first matching child rule, so a
+blocked shell call is recorded as "denied" (100507), not "command tool" (100509). The
+attack-chain rule therefore triggers on either.

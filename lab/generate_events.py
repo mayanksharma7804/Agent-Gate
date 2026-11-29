@@ -90,7 +90,7 @@ def tool(name: str, desc: str) -> dict[str, Any]:
     return {"name": name, "description": desc, "inputSchema": {"type": "object"}}
 
 
-async def main() -> None:
+async def main(out_path: str | None = None) -> None:
     hec = HecSink.from_env()
     with tempfile.TemporaryDirectory() as tmp:
         lab = Lab(Path(tmp), hec)
@@ -158,6 +158,8 @@ async def main() -> None:
         lab.pins.close()
         lab.taint.close()
         events = (Path(tmp) / "audit.jsonl").read_text().splitlines()
+        if out_path:
+            Path(out_path).write_text("\n".join(events) + "\n", encoding="utf-8")
     if hec:
         hec.close()
         print(f"HEC: sent={hec.sent} failed={hec.failed} dropped={hec.dropped}")
@@ -165,4 +167,8 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    import argparse
+
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", help="also save the audit events (JSON lines) to this file")
+    asyncio.run(main(ap.parse_args().out))

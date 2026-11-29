@@ -1,0 +1,144 @@
+<!--
+  AgentGate rules for Wazuh (4.x). Wazuh's built-in JSON decoder parses AgentGate's audit lines
+  (~/.agentgate/audit.jsonl, or `--audit stderr` for container logs). Add to ossec.conf:
+
+    <localfile>
+      <log_format>json</log_format>
+      <location>/home/USER/.agentgate/audit.jsonl</location>
+    </localfile>
+
+  and copy this file to /var/ossec/etc/rules/. Rule IDs 100500-100599.
+  Same detections as detections/sigma/, mapped to the OWASP MCP Top 10 in each rule's group.
+-->
+<group name="agentgate,mcp,">
+
+  <rule id="100500" level="0">
+    <decoded_as>json</decoded_as>
+    <field name="session">\.+</field>
+    <field name="event">^session_start$|^session_end$|^message$|^tool_call$|^tool_result$|^tool_manifest$|^tools_list$|^tools_list_changed$|^posture$|^protocol_error$|^internal_error$|^taint_source$</field>
+    <description>AgentGate audit event</description>
+  </rule>
+
+  <rule id="100501" level="12">
+    <if_sid>100500</if_sid>
+    <field name="event">^tool_manifest$</field>
+    <field name="rule">^AG-PIN-002$</field>
+    <description>AgentGate: MCP tool $(server)/$(tool) changed after approval (rug pull)</description>
+    <group>owasp_mcp03,rug_pull,</group>
+  </rule>
+
+  <rule id="100502" level="3">
+    <if_sid>100500</if_sid>
+    <field name="event">^tool_manifest$</field>
+    <field name="state">^new$</field>
+    <description>AgentGate: new MCP tool first seen: $(server)/$(tool)</description>
+    <group>owasp_mcp09,inventory,</group>
+  </rule>
+
+  <rule id="100503" level="10">
+    <if_sid>100500</if_sid>
+    <field name="rule">^AG-SHADOW-</field>
+    <description>AgentGate: MCP tool shadowing by $(server)/$(tool)</description>
+    <group>owasp_mcp03,shadowing,</group>
+  </rule>
+
+  <rule id="100504" level="12">
+    <if_sid>100500</if_sid>
+    <field name="event">^tool_manifest$</field>
+    <field name="decision">^deny$</field>
+    <field name="rule">^AG-POISON-</field>
+    <description>AgentGate: poisoned MCP tool description blocked: $(server)/$(tool)</description>
+    <group>owasp_mcp03,tool_poisoning,</group>
+  </rule>
+
+  <rule id="100505" level="12">
+    <if_sid>100500</if_sid>
+    <field name="event">^tool_call$</field>
+    <field name="rule">^AG-SECRET-0</field>
+    <description>AgentGate: secret or credential in outgoing arguments of $(server)/$(tool)</description>
+    <group>owasp_mcp01,secrets,</group>
+  </rule>
+
+  <rule id="100506" level="14">
+    <if_sid>100500</if_sid>
+    <field name="event">^tool_call$</field>
+    <field name="rule">^AG-TAINT-001$</field>
+    <description>AgentGate: sensitive data flowing into outbound call $(server)/$(tool)</description>
+    <group>owasp_mcp10,exfiltration,</group>
+  </rule>
+
+  <rule id="100507" level="5">
+    <if_sid>100500</if_sid>
+    <field name="event">^tool_call$</field>
+    <field name="decision">^deny$</field>
+    <description>AgentGate: tool call denied: $(server)/$(tool) ($(rule))</description>
+    <group>denied,</group>
+  </rule>
+
+  <rule id="100508" level="8">
+    <if_sid>100500</if_sid>
+    <field name="event">^tool_result$</field>
+    <field name="decision">^flag$</field>
+    <field name="rule">^AG-INJECT-</field>
+    <description>AgentGate: indirect prompt injection in result of $(tool)</description>
+    <group>owasp_mcp06,prompt_injection,</group>
+  </rule>
+
+  <rule id="100509" level="3">
+    <if_sid>100500</if_sid>
+    <field name="event">^tool_call$</field>
+    <field name="tool">shell|exec|command|terminal|bash</field>
+    <description>AgentGate: command execution tool called: $(server)/$(tool)</description>
+    <group>owasp_mcp05,</group>
+  </rule>
+
+  <rule id="100510" level="12">
+    <if_sid>100500</if_sid>
+    <field name="event">^tool_call$</field>
+    <field name="rule">^AG-EGRESS-</field>
+    <description>AgentGate: SSRF or non-allowlisted egress in $(server)/$(tool)</description>
+    <group>owasp_mcp02,ssrf,</group>
+  </rule>
+
+  <rule id="100511" level="8">
+    <if_sid>100500</if_sid>
+    <field name="event">^tool_result$</field>
+    <field name="rule">^AG-PII-</field>
+    <description>AgentGate: Aadhaar or PAN in result of $(tool)</description>
+    <group>owasp_mcp10,pii,</group>
+  </rule>
+
+  <rule id="100512" level="7">
+    <if_sid>100500</if_sid>
+    <field name="event">^posture$</field>
+    <description>AgentGate: lethal-trifecta posture (private data + untrusted content + external sink)</description>
+    <group>owasp_mcp02,posture,</group>
+  </rule>
+
+  <rule id="100513" level="8">
+    <if_sid>100500</if_sid>
+    <field name="event">^internal_error$</field>
+    <description>AgentGate: detector error, failed closed</description>
+    <group>fail_closed,</group>
+  </rule>
+
+  <!-- Correlations -->
+  <rule id="100520" level="12" frequency="5" timeframe="300">
+    <if_matched_sid>100507</if_matched_sid>
+    <same_field>session</same_field>
+    <description>AgentGate: burst of denied tool calls in one session (agent may be steered)</description>
+    <group>correlation,</group>
+  </rule>
+
+  <!-- if_sid includes 100507: a blocked shell call matches "denied" first, and Wazuh stops at
+       the first matching child rule. -->
+  <rule id="100521" level="15" timeframe="600">
+    <if_sid>100507, 100509</if_sid>
+    <field name="tool">shell|exec|command|terminal|bash</field>
+    <if_matched_sid>100508</if_matched_sid>
+    <same_field>session</same_field>
+    <description>AgentGate: command tool called after indirect injection in the same session (attack chain)</description>
+    <group>correlation,owasp_mcp06,</group>
+  </rule>
+
+</group>
