@@ -37,6 +37,7 @@ class Lab:
         self.pins, self.taint = PinStore(home / "pins.db"), TaintStore(home / "taint.db")
         self.session = uuid.uuid4().hex[:12]  # one agent session spanning all servers
         self.ids = iter(range(1, 10_000))
+        self.logs: list[AuditLog] = []
 
     def pipe(self, server: str, policy: Policy | None = None) -> Pipeline:
         log = AuditLog(
@@ -46,6 +47,7 @@ class Lab:
             client="lab-agent",
             extra_sinks=[self.hec] if self.hec else None,
         )
+        self.logs.append(log)
         return Pipeline(policy or load_policy(), server, self.pins, log, taint=self.taint)
 
     async def list_tools(self, pipe: Pipeline, tools: list[dict[str, Any]]) -> list[str]:
@@ -151,6 +153,8 @@ async def main() -> None:
                 )
             ],
         )
+        for log in lab.logs:  # open handles block temp-dir cleanup on Windows
+            log.close()
         lab.pins.close()
         lab.taint.close()
         events = (Path(tmp) / "audit.jsonl").read_text().splitlines()

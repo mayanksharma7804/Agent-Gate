@@ -134,14 +134,18 @@ class Runner:
         self.policy = load_policy()
         self.ids = iter(range(1, 1_000_000))
         self.latencies: list[float] = []
+        self.logs: list[AuditLog] = []
 
     def close(self) -> None:
+        for log in self.logs:  # open handles block temp-dir cleanup on Windows
+            log.close()
         self.pins.close()
         if self.taint:
             self.taint.close()
 
     def pipe(self, server: str) -> Pipeline:
         log = AuditLog(self.home / "audit.jsonl", session="bench", server=server)
+        self.logs.append(log)
         return Pipeline(self.policy, server, self.pins, log, taint=self.taint)
 
     async def list_tools(self, pipe: Pipeline, tools: list[dict[str, Any]]) -> list[str]:
