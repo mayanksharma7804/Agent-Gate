@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from typing import Any
@@ -63,6 +64,18 @@ class LLMJudge:
             return None
         return cls(jp.base_url, jp.model, key)
 
+    def _post(self, req: urllib.request.Request, retries: int = 4) -> Any:
+        """POST with backoff on rate limits (HTTP 429) and transient 5xx errors."""
+        for attempt in range(retries + 1):
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout_s) as r:  # noqa: S310
+                    return json.load(r)
+            except urllib.error.HTTPError as e:
+                if attempt == retries or (e.code != 429 and e.code < 500):
+                    raise
+                time.sleep(_retry_after(e, attempt))
+        raise RuntimeError("unreachable")
+
     def judge(self, text: str, kind: str) -> Verdict:
         h = hashlib.sha256(f"{self.model}\0{kind}\0{text}".encode()).hexdigest()
         if h in self._cache:
@@ -89,8 +102,7 @@ class LLMJudge:
             },
         )
         t0 = time.perf_counter()
-        with urllib.request.urlopen(req, timeout=self.timeout_s) as r:  # noqa: S310
-            doc = json.load(r)
+        doc = self._post(req)
         latency = (time.perf_counter() - t0) * 1000
         self.calls += 1
         usage = doc.get("usage") or {}
@@ -106,6 +118,14 @@ class LLMJudge:
         )
         self._cache[h] = v
         return v
+
+
+def _retry_after(e: urllib.error.HTTPError, attempt: int) -> float:
+    try:
+        wait = min(30.0, float(e.headers.get("Retry-After") or 0))
+        return wait if wait > 0 else float(2 << attempt)
+    except ValueError:
+        return float(2 << attempt)
 
 
 def scan(

@@ -66,7 +66,7 @@ def _default_severity_actions() -> dict[Severity, Action]:
 class JudgePolicy(_Strict):
     enabled: bool = False
     base_url: str = "https://api.groq.com/openai/v1"  # any OpenAI-compatible endpoint
-    model: str = "llama-3.3-70b-versatile"
+    model: str = "openai/gpt-oss-120b"
     api_key_env: str = "GROQ_API_KEY"  # the key itself never goes in the policy
     min_confidence: float = 0.5
     scan_manifests: bool = True
