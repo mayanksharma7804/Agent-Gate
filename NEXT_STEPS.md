@@ -10,6 +10,10 @@
 
 - docs/owasp_mapping.md and docs/threat_model.md (Week 0)
 - docs/related_work.md (Cisco MCP Scanner and Snyk Agent Scan, from their READMEs)
+- 29 Nov evening: taint key=value secrets + token matching; intent heuristics (negation-aware);
+  Telegram approvals; pin export/import (team allowlist); Wazuh rules verified with wazuh-logtest;
+  server instructions + prompts scanned; corpus v3 (instructions/prompt poisoning, 110 cases);
+  benign corpus now includes real instructions (7) and prompts (8). Dev: 86% recall, 3.0% FPR
 - Corpus v2 (103 cases), freeze 2 (c69015d): unseen v2 test recall 50% vs dev 77%; post-freeze-2
   fixes (IPv4 shorthand, sensitive-file args, hex taint, narrower defaults rule)
 - Red-team kit (bench/redteam/README.md, --split redteam); CI benchmark gate; CONTRIBUTING;
