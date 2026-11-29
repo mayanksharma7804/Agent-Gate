@@ -38,6 +38,10 @@
 
 ## Next
 
+### Status at 19:41 IST, 29 Nov (window 1 paused early to stay under the usage limit)
+Dev: 95% recall (56/59), 3.0% FPR. 110 tests green, CI green (incl. Docker build, bench gate at 0.85).
+Judge cache: 24/725 verdicts (Groq daily quota).
+
 ### For the autonomous sessions (in order)
 1. LLM-judge evaluation (resumable). Groq free tier = 200k tokens/day for gpt-oss-120b; the run
    needs ~335k (725 unique tool texts). Each session, re-run and commit the cache:
