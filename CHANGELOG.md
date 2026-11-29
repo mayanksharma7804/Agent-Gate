@@ -13,5 +13,8 @@ First public version.
 - Optional layers: ONNX prompt-injection classifier, LLM judge (OpenAI-compatible API)
 - `agentgate scan-config` (SARIF), `agentgate check`, optional secret redaction in results
 - JSONL audit log, Splunk HEC sink, 15 Sigma rules, Splunk dashboard, docker-compose lab
-- AgentGate-Bench: 60 attack cases, 42 real benign server manifests, frozen-rule evaluation,
-  comparison with Cisco MCP Scanner and mcpwall
+- AgentGate-Bench: 110 attack cases (three corpus versions, two freezes), 42 real benign
+  servers (tools, instructions, prompts), comparison with Cisco MCP Scanner and mcpwall,
+  red-team split, CI regression gate
+- Server `instructions` and prompts scanned; Telegram approvals; pin export/import; Wazuh rules
+- Taint: key=value secrets, identifier matching for paraphrased leaks, hex decoding

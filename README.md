@@ -135,16 +135,21 @@ Tools that are flagged, or that changed since approval, are **removed from `tool
 
 ## Roadmap
 
-- [x] stdio relay, JSON-RPC framing, fail-closed errors, JSONL audit log
-- [x] YAML policy engine (allow / deny / ask), manifest pinning, poisoning heuristics, args policy, secrets/PII
-- [x] Taint tracker: cross-server source→sink flows (winnowed fingerprints, exact secrets, URL/base64 decoding)
-- [x] Lethal-trifecta posture warning (once per session, across all wrapped servers)
-- [x] Prompt-injection classifier layer (pluggable, off by default; `pip install ".[ml]"`)
-- [ ] Optional LLM judge layer
-- [x] Streamable HTTP reverse proxy (`agentgate serve`): JSON and SSE responses, per-session pipelines
-- [x] `agentgate scan-config` with SARIF output (secrets, unpinned packages, broad roots, plain HTTP, unwrapped servers)
-- [x] Splunk HEC sink, 15 Sigma rules (2 correlations), dashboard, docker-compose lab, run end to end
-- [ ] AgentGate-Bench: 60+ attacks, 40+ benign manifests, frozen-rule evaluation
+- [x] stdio relay and Streamable HTTP reverse proxy; fail-closed pipeline; JSONL audit log
+- [x] YAML policy (allow / deny / ask); approvals on a terminal or via Telegram
+- [x] Manifest pinning, rug-pull diff, shadowing; team allowlist via `pins-export` / `pins-import`
+- [x] Poisoning heuristics (intent patterns, invisible Unicode, homoglyphs, suspicious defaults),
+      applied to tools, server instructions and prompts
+- [x] Argument policy, SSRF (incl. IPv4 shorthand), secrets and Indian PII, result scanning and redaction
+- [x] Taint tracker: winnowed fingerprints, exact and key=value secrets, identifiers for
+      paraphrased leaks, URL/base64/hex decoding, shared across servers
+- [x] Optional ONNX classifier and LLM judge (with persistent verdict cache)
+- [x] `scan-config` (SARIF), `check`, lethal-trifecta posture warning
+- [x] Splunk pack (16 Sigma rules, dashboard, lab) and Wazuh rules, both verified on an attack chain
+- [x] AgentGate-Bench: 110 attacks, 42 real benign servers, two freezes, comparison, CI gate
+- [ ] LLM-judge results on the full benchmark (in progress, Groq free-tier quota)
+- [ ] Held-out red-team evaluation (needs an outside contributor)
+- [ ] PyPI release and demo video
 
 ## Development
 
