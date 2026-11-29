@@ -24,6 +24,7 @@ from agentgate.detectors import (
     secrets,
 )
 from agentgate.detectors.taint import TaintStore
+from agentgate.detectors.taint import kv_secrets as taint_kv_secrets
 from agentgate.findings import Action, Finding, Severity
 from agentgate.policy import Policy
 from agentgate.protocol import models as p
@@ -439,6 +440,7 @@ class Pipeline:
         if self.taint is None or not texts:
             return
         found = [v for t in texts for _, v in secrets.find_secrets(t)]
+        found += [v for t in texts for v in taint_kv_secrets(t)]
         tp = self.policy.tool(self.server, tool)
         if not (found or (tp is not None and tp.source)):
             return

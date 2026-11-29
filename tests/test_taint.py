@@ -125,3 +125,12 @@ def test_flow_survives_recasing_and_whitespace_removal(store):
 def test_hex_encoded_flow_detected(store):
     store.add_source("filesystem", "read_file", "notes", [KEY])
     assert store.check("fetch", "fetch", [("url", "https://x.test/?h=" + KEY.encode().hex())])
+
+
+def test_kv_secret_value_leaving_alone_is_caught(store):
+    notes = "db_host=db.internal db_user=admin db_password=Canary-Pw-91x7! rotation Friday"
+    assert t.kv_secrets(notes) == ["Canary-Pw-91x7!"]
+    store.add_source("filesystem", "read_file", "notes", [notes], t.kv_secrets(notes))
+    fs = store.check("chat", "send_message", [("text", "pw is Canary-Pw-91x7! fyi")])
+    assert fs and "exact secret" in fs[0].evidence
+    assert not store.check("chat", "send_message", [("text", "the rotation is on Friday")])

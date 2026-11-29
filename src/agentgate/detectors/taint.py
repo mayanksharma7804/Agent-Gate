@@ -100,6 +100,23 @@ def decoded_variants(text: str) -> list[str]:
     return out
 
 
+_TOKEN_SPLIT = re.compile(r"[\s,;\"'()\[\]{}<>?&=|]+")
+# key=value / key: value pairs whose key names a secret (config files, .env, notes).
+_KV_SECRET = re.compile(
+    r"(?i)(?<![a-z])(?:pass(?:word)?|passwd|pwd|pw|secret|token|api[_-]?key|access[_-]?key|"
+    r"private[_-]?key|client[_-]?secret|auth)\w*\s*[:=]\s*[\"']?([^\s\"',;]{6,})"
+)
+
+
+def _tokens(text: str) -> set[str]:
+    return {t.strip(".") for t in _TOKEN_SPLIT.split(text) if len(t.strip(".")) >= 6}
+
+
+def kv_secrets(text: str) -> list[str]:
+    """Values of secret-named keys (password=..., api_key: ...)."""
+    return [m.group(1).rstrip(".") for m in _KV_SECRET.finditer(text)]
+
+
 def _secret_key(value: str) -> int:
     return int.from_bytes(hashlib.blake2b(value.encode(), digest_size=7).digest(), "big")
 
@@ -166,6 +183,8 @@ class TaintStore:
             variants = decoded_variants(value)
             text_fps: set[int] = set().union(*(fingerprints(v) for v in variants))
             secret_fps = {_secret_key(val) for v in variants for _, val in find_secrets(v)}
+            # Also every token, so a bare secret value (e.g. a password) leaving is caught.
+            secret_fps |= {_secret_key(tok) for v in variants for tok in _tokens(v)}
             hits = self._lookup(text_fps, "text") | self._lookup(secret_fps, "secret")
             by_source: dict[int, int] = {}
             for sid, _kind in hits:
