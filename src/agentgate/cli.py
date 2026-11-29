@@ -224,7 +224,7 @@ def serve(
 
         from agentgate.transport.http import HttpGateway
     except ImportError:
-        err.print("The HTTP proxy needs extras: pip install 'agentgate-mcp[http]'")
+        err.print("The HTTP proxy needs extras: pip install 'agentgate-mcp[http]'", markup=False)
         raise typer.Exit(2) from None
 
     pol = load_policy(policy)

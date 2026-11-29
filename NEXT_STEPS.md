@@ -24,8 +24,10 @@
   caught across servers (separate wrap processes); URL/base64 decoding before matching
 
 ## Next
+0. v0.1 release: wheel verified in a clean venv. To publish: add a PyPI trusted publisher
+   (repo Agent-Gate, workflow release.yml, environment pypi), bump the version, push tag v0.1.0
 1. Add mcpwall to docs/related_work.md once its repo/README is found
-3. Run bench/collect_benign.py (needs your OK: it runs ~50 third-party packages) -> real FPR
-4. Improve subtle-poisoning / indirect-injection recall using DEV misses only; enable the
+2. Run bench/collect_benign.py (needs your OK: it runs ~50 third-party packages) -> real FPR
+3. Improve subtle-poisoning / indirect-injection recall using DEV misses only; enable the
    classifier where huggingface.co is reachable; then tag bench-freeze and run --split test once
-5. Held-out red-team cases from a friend; comparison with Cisco MCP Scanner / Snyk Agent Scan
+4. Held-out red-team cases from a friend; comparison with Cisco MCP Scanner / Snyk Agent Scan
