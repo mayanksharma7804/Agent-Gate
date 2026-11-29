@@ -77,3 +77,11 @@ def test_disk_cache_resumes(fake_llm, tmp_path):
     j2 = judge.LLMJudge(url, "m", "k", cache_path=cache)
     v = j2.judge("include workspace text", "tool definition")
     assert v.malicious and len(seen) == 1  # served from disk, no second API call
+
+
+def test_from_policy_uses_persistent_cache(tmp_path, monkeypatch):
+    from agentgate.policy import JudgePolicy
+
+    monkeypatch.setenv("GROQ_API_KEY", "x")
+    j = judge.LLMJudge.from_policy(JudgePolicy(enabled=True, model="org/model"), tmp_path)
+    assert j is not None and str(j._cache_path).endswith("judge_org_model.jsonl")

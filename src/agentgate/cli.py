@@ -86,7 +86,7 @@ def wrap(
         make_approver(pol.defaults.approvals),
         taint,
         make_classifier(pol),
-        LLMJudge.from_policy(pol.judge),
+        LLMJudge.from_policy(pol.judge, home()),
     )
     try:
         code = asyncio.run(run_stdio_proxy(command, pipe))
@@ -241,7 +241,7 @@ def serve(
     approver = make_approver(pol.defaults.approvals)
     hec = HecSink.from_env()
     clf = make_classifier(pol)
-    llm = LLMJudge.from_policy(pol.judge)
+    llm = LLMJudge.from_policy(pol.judge, home())
 
     def make_pipeline(session: str) -> Pipeline:
         log = AuditLog(

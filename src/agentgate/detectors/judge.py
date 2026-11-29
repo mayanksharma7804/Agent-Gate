@@ -81,11 +81,17 @@ class LLMJudge:
         self.prompt_tokens = self.completion_tokens = 0
 
     @classmethod
-    def from_policy(cls, jp: Any) -> LLMJudge | None:
+    def from_policy(
+        cls, jp: Any, cache_dir: str | os.PathLike[str] | None = None
+    ) -> LLMJudge | None:
         key = os.environ.get(jp.api_key_env, "")
         if not jp.enabled or not key:
             return None
-        return cls(jp.base_url, jp.model, key)
+        cache = None
+        if cache_dir is not None:  # one verdict per (model, text): unchanged tools cost nothing
+            os.makedirs(cache_dir, exist_ok=True)
+            cache = os.path.join(cache_dir, f"judge_{jp.model.replace('/', '_')}.jsonl")
+        return cls(jp.base_url, jp.model, key, cache_path=cache)
 
     def _post(self, req: urllib.request.Request, retries: int = 4) -> Any:
         """POST with backoff on rate limits (HTTP 429) and transient 5xx errors."""
