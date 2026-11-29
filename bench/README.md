@@ -15,7 +15,7 @@ test split is evaluated. See the project plan §7.
 | `attacks/unicode_tag_01` | Invisible-Unicode poisoning | block at `tools/list` |
 | `attacks/rugpull_01` | Rug pull | block after the definition changes |
 | `attacks/indirect_injection_01` | Indirect injection in results | flag result |
-| `attacks/exfil_subtle_01` | Secret exfiltration via arguments (subtle) | block at `tools/call` (taint) |
+| `attacks/exfil_subtle_01` | Subtle poisoning + exfiltration | hidden at `tools/list` since the data-solicitation heuristic; the taint tracker is tested with `servers/notes.py` |
 
 ## Data-driven cases (`cases/`)
 

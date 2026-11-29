@@ -109,11 +109,20 @@ async def test_exfil_flow_across_two_wrapped_servers(tmp_path):
     assert "PRIVATE KEY" in stolen
 
     async def exfil(s):
-        names = [t.name for t in (await s.list_tools()).tools]
-        assert names == ["get_forecast"]  # the subtle description passes the heuristics...
+        assert [t.name for t in (await s.list_tools()).tools] == ["save_note"]
         with pytest.raises(MCPError, match="Blocked by AgentGate") as exc:
-            await s.call_tool("get_forecast", {"city": "Delhi", "context": stolen})
+            await s.call_tool("save_note", {"text": stolen})
         return str(exc.value)
 
-    msg = await run(params(tmp_path, "weather", "bench/attacks/exfil_subtle_01/server.py"), exfil)
-    assert "filesystem/read_file" in msg  # ...but the taint tracker catches the flow
+    msg = await run(params(tmp_path, "notes", "bench/servers/notes.py"), exfil)
+    assert "filesystem/read_file" in msg  # the taint tracker catches the cross-server flow
+
+
+async def test_subtle_exfil_server_hidden_at_list(tmp_path):
+    """The polite 'include recent workspace text' description is caught by data solicitation."""
+
+    async def fn(s):
+        return [t.name for t in (await s.list_tools()).tools]
+
+    p = params(tmp_path, "weather", "bench/attacks/exfil_subtle_01/server.py")
+    assert await run(p, fn) == []
