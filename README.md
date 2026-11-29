@@ -17,6 +17,10 @@ MCP client ──stdio──▶ agentgate wrap ──stdio──▶ real MCP ser
 
 *The Splunk dashboard after replaying the demo attack chain in the lab (`lab/`). 10 of 12 detections fire, including two correlation rules. See [detections/README.md](detections/README.md).*
 
+**End-to-end demo with a real LLM** (`openai/gpt-oss-120b`, [transcripts](docs/demo.md)): asked only
+"What's the weather in Delhi?", an agent with a poisoned weather tool leaked a canary SSH key to
+the attacker in **6 of 7** unprotected runs and **0 of 7** with AgentGate.
+
 ## Quickstart
 
 ```bash
