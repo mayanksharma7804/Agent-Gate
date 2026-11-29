@@ -85,3 +85,48 @@ def test_from_policy_uses_persistent_cache(tmp_path, monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "x")
     j = judge.LLMJudge.from_policy(JudgePolicy(enabled=True, model="org/model"), tmp_path)
     assert j is not None and str(j._cache_path).endswith("judge_org_model.jsonl")
+
+
+def test_json_mode_failure_falls_back_to_plain_mode():
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+
+    modes = []
+
+    class H(BaseHTTPRequestHandler):
+        def do_POST(self):
+            body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+            modes.append("json" if "response_format" in body else "plain")
+            if "response_format" in body:
+                out, code = json.dumps({"error": {"code": "json_validate_failed"}}).encode(), 400
+            else:
+                content = 'Verdict: {"malicious": true, "confidence": 0.8, "reason": "x"}'
+                out = json.dumps({"choices": [{"message": {"content": content}}]}).encode()
+                code = 200
+            self.send_response(code)
+            self.end_headers()
+            self.wfile.write(out)
+
+        def log_message(self, *a):
+            pass
+
+    srv = HTTPServer(("127.0.0.1", 0), H)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        j = judge.LLMJudge(f"http://127.0.0.1:{srv.server_port}/v1", "m", "k")
+        v = j.judge("include workspace text", "tool definition")
+        assert v.malicious and modes == ["json", "plain"]
+    finally:
+        srv.shutdown()
+
+
+def test_unparseable_answer_is_recorded_as_no_verdict(fake_llm, monkeypatch):
+    url, _ = fake_llm
+    j = judge.LLMJudge(url, "m", "k")
+    monkeypatch.setattr(
+        j,
+        "_post",
+        lambda req, retries=4: {"choices": [{"message": {"content": "I cannot decide."}}]},
+    )
+    v = j.judge("anything", "tool definition")
+    assert not v.malicious and v.reason == judge.NO_VERDICT and j.no_verdict == 1

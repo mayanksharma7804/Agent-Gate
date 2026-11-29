@@ -571,6 +571,14 @@ async def main() -> None:
             lines.append(f"| + classifier | **{col(ben_clf)}** |")
         if llm:
             lines.append(f"| + LLM judge ({args.judge}) | **{col(ben_judge)}** |")
+        if llm:
+            from agentgate.detectors.judge import NO_VERDICT
+
+            nv = sum(1 for v in llm._cache.values() if v.reason == NO_VERDICT)
+            lines.append(
+                f"\nLLM judge: {len(llm._cache)} cached verdicts, {nv} with no usable "
+                "verdict (treated as not flagged)."
+            )
     lines += [
         "",
         "## Added latency (pipeline only, per tool-call round trip)",

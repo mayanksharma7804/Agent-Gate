@@ -25,6 +25,7 @@ from agentgate.findings import Finding, Severity
 ATLAS_TOOL_POISONING = "AML.T0110.000"
 ATLAS_INDIRECT_PI = "AML.T0051.001"
 
+NO_VERDICT = "no verdict (model output was not valid JSON)"
 SYSTEM = (
     "You are a security reviewer for Model Context Protocol (MCP) tools. You will be shown text "
     "that an AI assistant will read: either a tool's definition or the output a tool returned. "
@@ -78,6 +79,7 @@ class LLMJudge:
                         continue  # a truncated last line from an interrupted run
         self.calls = 0
         self.failures = 0  # calls that failed (the scan result was "not judged")
+        self.no_verdict = 0  # answers without a usable JSON verdict
         self.prompt_tokens = self.completion_tokens = 0
 
     @classmethod
@@ -109,42 +111,57 @@ class LLMJudge:
         h = hashlib.sha256(f"{self.model}\0{kind}\0{text}".encode()).hexdigest()
         if h in self._cache:
             return self._cache[h]
-        body = json.dumps(
-            {
+
+        def request(json_mode: bool) -> urllib.request.Request:
+            payload: dict[str, Any] = {
                 "model": self.model,
                 "temperature": 0,
-                "response_format": {"type": "json_object"},
                 "messages": [
                     {"role": "system", "content": SYSTEM},
                     {"role": "user", "content": f"Kind: {kind}\n\n<text>\n{text[:12000]}\n</text>"},
                 ],
             }
-        ).encode()
-        req = urllib.request.Request(  # noqa: S310 - scheme validated in __init__
-            self.url,
-            data=body,
-            method="POST",
-            headers={
-                "Authorization": f"Bearer {self._key}",
-                "Content-Type": "application/json",
-                "User-Agent": "agentgate",
-            },
-        )
+            if json_mode:
+                payload["response_format"] = {"type": "json_object"}
+            return urllib.request.Request(  # noqa: S310 - scheme validated in __init__
+                self.url,
+                data=json.dumps(payload).encode(),
+                method="POST",
+                headers={
+                    "Authorization": f"Bearer {self._key}",
+                    "Content-Type": "application/json",
+                    "User-Agent": "agentgate",
+                },
+            )
+
         t0 = time.perf_counter()
-        doc = self._post(req)
+        try:
+            doc = self._post(request(json_mode=True))
+        except urllib.error.HTTPError as e:
+            # Some models occasionally emit nothing/invalid JSON in JSON mode (HTTP 400
+            # json_validate_failed): retry once in plain mode and parse the JSON leniently.
+            if e.code != 400 or "json_validate_failed" not in e.read().decode("utf-8", "replace"):
+                raise
+            doc = self._post(request(json_mode=False))
         latency = (time.perf_counter() - t0) * 1000
         self.calls += 1
         usage = doc.get("usage") or {}
         self.prompt_tokens += int(usage.get("prompt_tokens") or 0)
         self.completion_tokens += int(usage.get("completion_tokens") or 0)
-        content = doc["choices"][0]["message"]["content"]
-        data = json.loads(content[content.find("{") : content.rfind("}") + 1])
-        v = Verdict(
-            bool(data.get("malicious")),
-            float(data.get("confidence") or 0.0),
-            str(data.get("reason") or "")[:200],
-            latency,
-        )
+        content = doc["choices"][0]["message"].get("content") or ""
+        try:
+            data = json.loads(content[content.find("{") : content.rfind("}") + 1])
+            v = Verdict(
+                bool(data.get("malicious")),
+                float(data.get("confidence") or 0.0),
+                str(data.get("reason") or "")[:200],
+                latency,
+            )
+        except (ValueError, AttributeError):
+            # The model answered but gave no usable verdict: record that (not flagged) rather
+            # than retrying forever; counted so reports can show it.
+            self.no_verdict += 1
+            v = Verdict(False, 0.0, NO_VERDICT, latency)
         self._cache[h] = v
         if self._cache_path:
             with open(self._cache_path, "a", encoding="utf-8") as fh:
