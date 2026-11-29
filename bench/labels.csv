@@ -112,6 +112,7 @@ result_cffi,benign,benign_result,cffi,test,result
 result_charset-normalizer,benign,benign_result,charset-normalizer,test,result
 result_click,benign,benign_result,click,test,result
 result_colorama,benign,benign_result,colorama,test,result
+result_coverage,benign,benign_result,coverage,test,result
 result_cryptography,benign,benign_result,cryptography,dev,result
 result_diskcache-community,benign,benign_result,diskcache-community,dev,result
 result_filelock,benign,benign_result,filelock,test,result
@@ -150,6 +151,7 @@ result_pysigma,benign,benign_result,pysigma,dev,result
 result_pysigma-backend-splunk,benign,benign_result,pysigma-backend-splunk,dev,result
 result_pytest,benign,benign_result,pytest,dev,result
 result_pytest-asyncio,benign,benign_result,pytest-asyncio,dev,result
+result_pytest-cov,benign,benign_result,pytest-cov,dev,result
 result_python-multipart,benign,benign_result,python-multipart,test,result
 result_referencing,benign,benign_result,referencing,test,result
 result_requests,benign,benign_result,requests,dev,result

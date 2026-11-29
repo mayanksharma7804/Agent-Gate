@@ -1,4 +1,4 @@
-# Threat model (draft, Week 0)
+# Threat model (updated 30 Nov 2026, v0.1.0)
 
 ## Scope
 
@@ -33,16 +33,16 @@ AgentGate is a policy enforcement point on the MCP channel between an AI client 
 
 | Boundary | STRIDE | Threat | OWASP | AgentGate control | Status |
 |---|---|---|---|---|---|
-| B2 | Tampering | Poisoned tool description steers the model | MCP03 | Poisoning heuristics; flagged tools hidden from `tools/list` | ✅ heuristics, 🔜 classifier |
+| B2 | Tampering | Poisoned tool description steers the model | MCP03 | Poisoning heuristics; flagged tools hidden from `tools/list`; optional classifier and LLM judge | ✅ heuristics; 🟡 subtle wording (0% heuristics, see benchmark) |
 | B2 | Tampering | Rug pull: definition changes after approval | MCP03/04 | SHA-256 pins, diff in audit log, blocked until `agentgate approve` | ✅ |
 | B2 | Spoofing | Tool shadowing: one server's tool redefines or impersonates another's | MCP03 | Name-collision and cross-reference checks | ✅ (needs pins of the other server) |
 | B2 | Info disclosure | Secrets or PII leave in tool arguments | MCP01 | Secret/PII regexes + entropy on outgoing arguments | ✅ |
-| B2 | Info disclosure | Sensitive data read by one tool flows into another tool's outbound call | MCP10 | Taint tracker (shingle fingerprints) | 🔜 Week 5 |
+| B2 | Info disclosure | Sensitive data read by one tool flows into another tool's outbound call | MCP10 | Taint tracker (winnowed fingerprints + exact secrets, shared across servers) | ✅ (transformed data partly evades it) |
 | B2 | Elevation | Arguments reach a shell, a path outside scope, or an internal host | MCP05/02 | Args policy: globs, metacharacters, traversal, SSRF, egress allowlist | ✅ |
-| B2 | Repudiation | No record of what the agent did | MCP08 | JSONL audit with redacted evidence; SIEM sink | ✅ log, 🔜 SIEM |
-| B2 | DoS | Malformed or huge messages crash the proxy and break the session | — | Strict parser, 16 MiB limit, batches rejected, server stdout noise dropped | ✅ (🔜 fuzzing) |
+| B2 | Repudiation | No record of what the agent did | MCP08 | JSONL audit with redacted evidence; Splunk HEC sink, Sigma rules, dashboard | ✅ |
+| B2 | DoS | Malformed or huge messages crash the proxy and break the session | — | Strict parser, 16 MiB limit, batches rejected, server stdout noise dropped | ✅ (Hypothesis fuzz tests) |
 | B3 | Tampering | Indirect prompt injection in tool results | MCP06 | Result scanner flags and annotates | 🟡 probabilistic |
-| B4 | Tampering | Compromised or unpinned package | MCP04 | Pinning catches changed tool definitions; `scan-config` flags unpinned packages | 🟡 / 🔜 Week 6 |
+| B4 | Tampering | Compromised or unpinned package | MCP04 | Pinning catches changed tool definitions; `scan-config` flags unpinned packages | 🟡 (`scan-config` AG-CFG-002 flags unpinned packages) |
 | B1 | Spoofing | Approval fatigue: the user clicks "allow" on everything | — | Default `approvals: deny`; asks only when the policy says so | 🟡 |
 
 ## Not covered (by design or not yet)
