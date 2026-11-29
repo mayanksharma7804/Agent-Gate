@@ -57,5 +57,7 @@
 3b. scan-config paths: Claude Code verified (code.claude.com docs, incl. per-project servers in
     ~/.claude.json). Claude Desktop / VS Code / Cursor / Windsurf docs weren't reachable from the
     session (hosts not allowed); re-check when online.
+3c. Dockerfile (central HTTP gateway) written but NOT build-tested yet: Docker Hub returned 429
+    for python:3.12-slim on 29 Nov. Retry: docker build -t agentgate .
 4. Held-out red-team cases from a friend (the next clean measurement)
 5. Snyk Agent Scan comparison needs a SNYK_TOKEN (cloud API); Cisco comparison done
