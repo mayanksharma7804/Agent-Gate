@@ -58,7 +58,8 @@ def default_config_paths(cwd: Path | None = None) -> list[Path]:
 
 
 def servers_in(doc: Any) -> dict[str, dict[str, Any]]:
-    """Claude/Cursor/Windsurf use `mcpServers`; VS Code uses `servers`."""
+    """Claude/Cursor/Windsurf use `mcpServers`; VS Code uses `servers`; Claude Code also nests
+    local-scope servers under `projects` (per code.claude.com/docs/en/mcp, checked 29 Nov 2026)."""
     if not isinstance(doc, dict):
         return {}
     out: dict[str, dict[str, Any]] = {}
@@ -66,6 +67,14 @@ def servers_in(doc: Any) -> dict[str, dict[str, Any]]:
         block = doc.get(key)
         if isinstance(block, dict):
             out.update({k: v for k, v in block.items() if isinstance(v, dict)})
+    # Claude Code's ~/.claude.json keeps local-scope servers per project:
+    # {"projects": {"/path/to/project": {"mcpServers": {...}}}}
+    projects = doc.get("projects")
+    if isinstance(projects, dict):
+        for proj, pdata in projects.items():
+            block = pdata.get("mcpServers") if isinstance(pdata, dict) else None
+            if isinstance(block, dict):
+                out.update({f"{k} [{proj}]": v for k, v in block.items() if isinstance(v, dict)})
     return out
 
 

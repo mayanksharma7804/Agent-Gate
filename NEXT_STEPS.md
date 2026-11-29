@@ -54,5 +54,8 @@
    for subtle poisoning; measure only on the held-out red-team set from now on
 3. Push the bench-freeze tag yourself (the session's git proxy refused tag pushes):
    git tag -a bench-freeze ba3c71f -m 'freeze' && git push origin bench-freeze
+3b. scan-config paths: Claude Code verified (code.claude.com docs, incl. per-project servers in
+    ~/.claude.json). Claude Desktop / VS Code / Cursor / Windsurf docs weren't reachable from the
+    session (hosts not allowed); re-check when online.
 4. Held-out red-team cases from a friend (the next clean measurement)
 5. Snyk Agent Scan comparison needs a SNYK_TOKEN (cloud API); Cisco comparison done

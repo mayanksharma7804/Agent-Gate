@@ -55,3 +55,27 @@ def test_cli_sarif(tmp_path):
     assert res.exit_code == 1  # high findings present
     sarif = json.loads(out.read_text())
     assert sarif["version"] == "2.1.0" and sarif["runs"][0]["results"]
+
+
+def test_claude_code_project_scoped_servers(tmp_path):
+    cfg = tmp_path / ".claude.json"
+    cfg.write_text(
+        json.dumps(
+            {
+                "projects": {
+                    "/home/me/app": {
+                        "mcpServers": {
+                            "db": {
+                                "command": "npx",
+                                "args": ["-y", "some-db-mcp"],
+                                "env": {"DB_PASSWORD": "hunter2-very-secret"},
+                            }
+                        }
+                    }
+                }
+            }
+        )
+    )
+    fs = audit_file(cfg)
+    assert {"AG-CFG-001", "AG-CFG-002"} <= {f.rule for f in fs}
+    assert all("[/home/me/app]" in f.server for f in fs)
