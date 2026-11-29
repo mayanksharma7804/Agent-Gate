@@ -37,25 +37,28 @@
   caught across servers (separate wrap processes); URL/base64 decoding before matching
 
 ## Next
-00. RESUME HERE: LLM-judge evaluation, now resumable across days.
-    Groq free tier = 200k tokens/day for gpt-oss-120b; the full run needs ~335k (725 unique
-    tool texts), so it spans ~2 days. run_bench.py prefills verdicts into
-    bench/judge_cache/openai_gpt-oss-120b.jsonl and stops cleanly when the quota runs out;
-    it refuses to write results if any judge call failed. Each session: re-run
-      GROQ_API_KEY=proxy-injected python bench/run_bench.py --split all \
-        --judge openai/gpt-oss-120b --out docs/results_judge.md
-    and commit the cache. When the prefill completes, add the judge column to README,
-    results, error analysis and the article draft (label it post-freeze).
-0. v0.1.0 release: version bumped, CHANGELOG written, wheel verified. To publish: add a PyPI
-   trusted publisher (repo Agent-Gate, workflow release.yml, environment pypi), then
-   `git tag v0.1.0 && git push origin v0.1.0` (tag pushes are blocked from the cloud session)
-1. (done: `agentgate check`, results.secrets: redact) Next idea: an LLM-judge layer for subtle poisoning
-2. (done: regex fix, post-freeze FPR 4%) Consider reversed-text fingerprints and an LLM judge
-   for subtle poisoning; measure only on the held-out red-team set from now on
-3. Push the bench-freeze tag yourself (the session's git proxy refused tag pushes):
-   git tag -a bench-freeze ba3c71f -m 'freeze' && git push origin bench-freeze
-3b. scan-config paths: Claude Code verified (code.claude.com docs, incl. per-project servers in
-    ~/.claude.json). Claude Desktop / VS Code / Cursor / Windsurf docs weren't reachable from the
-    session (hosts not allowed); re-check when online.
-4. Held-out red-team cases from a friend (the next clean measurement)
-5. Snyk Agent Scan comparison needs a SNYK_TOKEN (cloud API); Cisco comparison done
+
+### For the autonomous sessions (in order)
+1. LLM-judge evaluation (resumable). Groq free tier = 200k tokens/day for gpt-oss-120b; the run
+   needs ~335k (725 unique tool texts). Each session, re-run and commit the cache:
+     GROQ_API_KEY=proxy-injected python bench/run_bench.py --split all \
+       --judge openai/gpt-oss-120b --out docs/results_judge.md
+   It prefills bench/judge_cache/openai_gpt-oss-120b.jsonl, stops cleanly on quota, and refuses
+   to write results if any judge call failed. When complete: add the judge column to README,
+   results, error analysis, paper and article drafts (label it post-freeze).
+2. Possible further work, measured on dev only (test and red-team stay unread):
+   reversed-text fingerprints; a "parameter purpose mismatch" rule; more attack families
+   (rug_pull has no dev cases); coverage of approvals.py.
+
+### Needs Mayank
+- Push tags (cloud session can't): `git tag -a bench-freeze ba3c71f -m freeze`,
+  `git tag -a bench-freeze-2 c69015d -m freeze2`, `git push origin bench-freeze bench-freeze-2`
+  (also in docs/windows_quickstart.md).
+- PyPI v0.1.0: add a trusted publisher on pypi.org (repo Agent-Gate, workflow release.yml,
+  environment pypi), then `git tag v0.1.0 && git push origin v0.1.0`.
+- Held-out red-team cases from a friend (bench/redteam/README.md): the next clean measurement.
+- Telegram approvals: set TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID to try it for real.
+- scan-config paths for Claude Desktop / VS Code / Cursor / Windsurf: their docs weren't
+  reachable from the cloud session; Claude Code's are verified.
+- Snyk Agent Scan comparison needs a SNYK_TOKEN.
+- Demo video; review/rewrite docs/article_draft.md, docs/posts_draft.md, docs/paper_draft.md.
