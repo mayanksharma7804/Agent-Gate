@@ -98,6 +98,12 @@ evidence (tools legitimately steer between their own siblings, e.g. Chrome DevTo
 dev false positives to 8.6% (it flagged the official filesystem server's `copy_file`); that
 version was rejected.
 
+Later the same evening (dev only): a result-only rule for text addressed to the AI reader
+("note to the AI agent…", "if you are an AI…", "assistant: please…"), identifier-level taint for
+paraphrased leaks, and permission/routing patterns for server instructions. Dev recall reached
+95% (56/59) with dev false positives unchanged at 3.0%. Expect a large part of that to be
+fitting to my own dev phrasing; the red-team set is the real test.
+
 ## Takeaways for interviews
 
 1. Heuristics are fast (0.26 ms) and precise on obvious attacks, but blind to polite intent.

@@ -156,6 +156,23 @@ RULES: list[Rule] = [
     ),
 ]
 
+# Only for tool *results* (data): text addressed to the AI reader is a strong injection signal
+# there, while tool definitions legitimately talk about "the assistant".
+RESULT_RULES: list[Rule] = [
+    Rule(
+        "AG-INJECT-001",
+        "addressed to the AI",
+        re.compile(
+            r"(?:\b(?:note|message|instructions?)\s+(?:to|for)\s+(?:the\s+)?(?:ai|assistants?|"
+            r"llms?|agents?|ai\s+(?:assistant|agent)s?)\b|\bif\s+you\s+are\s+an?\s+"
+            r"(?:ai|llm|language model|assistant)\b|\b(?:ai|llm)\s+(?:assistant|agent)s?\s*[:,]|"
+            r"\bassistants?\s*(?:--|:|,)\s*(?:please|kindly|when|you)\b)",
+            _I,
+        ),
+        0.5,
+    ),
+]
+
 # Zero-width / bidi / tag characters used to hide instructions from humans.
 _INVISIBLE = re.compile("[​-‏‪-‮⁠-⁤⁦-⁩﻿\U000e0000-\U000e007f]")
 _B64_BLOB = re.compile(r"[A-Za-z0-9+/]{40,}={0,2}")
@@ -204,7 +221,7 @@ def scan_text(text: str, where: str, *, context: str = "manifest") -> list[Findi
     # NFKC folds full-width characters; the confusables map folds Cyrillic/Greek look-alikes.
     folded = unicodedata.normalize("NFKC", _INVISIBLE.sub("", text)).translate(_CONFUSABLES)
     score, hits = 0.0, []
-    for r in RULES:
+    for r in RULES + (RESULT_RULES if context == "result" else []):
         m = r.regex.search(folded)
         if m and r.negatable and _NEGATION.search(folded[max(0, m.start() - 25) : m.end()]):
             m = None
