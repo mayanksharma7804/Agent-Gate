@@ -35,7 +35,7 @@ err = Console(stderr=True)
 
 def make_classifier(pol: Policy) -> HFClassifier | None:
     c = pol.classifier
-    return HFClassifier(c.model, c.injection_label) if c.enabled else None
+    return HFClassifier(c.model, c.injection_label, revision=c.revision) if c.enabled else None
 
 
 def home() -> Path:

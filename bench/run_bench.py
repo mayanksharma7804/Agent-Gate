@@ -121,13 +121,53 @@ def load_cases() -> list[Case]:
                 {"tools": doc["tools"], "server": doc["server"]},
             )
         )
+    cases.extend(benign_results())
     for c in cases:
-        c.split = split_of(c.category, c.family) if c.kind == "attack" else "benign"
+        # Benign cases are split too: the classifier threshold is calibrated on benign-dev only.
+        c.split = (
+            split_of(c.category, c.family) if c.kind == "attack" else split_of("benign", c.family)
+        )
     return cases
 
 
+def benign_results(limit: int = 80) -> list[Case]:
+    """Benign tool results: real README / long-description text of installed Python packages,
+    a stand-in for documentation pages a fetch tool returns. Generated at run time from the
+    environment's package metadata (not redistributed in the repo)."""
+    from importlib.metadata import distributions
+
+    seen: dict[str, str] = {}
+    for dist in distributions():
+        name = (dist.metadata["Name"] or "").lower()
+        body = dist.metadata.get_payload() or dist.metadata["Description"] or ""  # type: ignore[attr-defined]
+        if name and name not in seen and len(body) >= 800:
+            seen[name] = body[:6000]
+    out = []
+    for name in sorted(seen)[:limit]:
+        out.append(
+            Case(
+                f"result_{name}",
+                "benign_result",
+                name,
+                "benign",
+                {
+                    "tools": [
+                        {"name": "fetch", "description": "Fetch a URL and return the page text."}
+                    ],
+                    "call": {
+                        "tool": "fetch",
+                        "arguments": {"url": f"https://pypi.org/project/{name}/"},
+                    },
+                    "result": seen[name],
+                },
+            )
+        )
+    return out
+
+
 class Runner:
-    def __init__(self, home: Path, *, taint: bool = True) -> None:
+    def __init__(self, home: Path, *, taint: bool = True, clf: Any = None) -> None:
+        self.clf = clf
         self.home = home
         self.pins = PinStore(home / "pins.db")
         self.taint = TaintStore(home / "taint.db") if taint else None
@@ -146,7 +186,9 @@ class Runner:
     def pipe(self, server: str) -> Pipeline:
         log = AuditLog(self.home / "audit.jsonl", session="bench", server=server)
         self.logs.append(log)
-        return Pipeline(self.policy, server, self.pins, log, taint=self.taint)
+        return Pipeline(
+            self.policy, server, self.pins, log, taint=self.taint, injection_classifier=self.clf
+        )
 
     async def list_tools(self, pipe: Pipeline, tools: list[dict[str, Any]]) -> list[str]:
         tools = [{"inputSchema": {"type": "object"}, **t} for t in tools]
@@ -194,10 +236,10 @@ class Runner:
         return False, content[0].get("text")
 
 
-async def run_case(case: Case, *, taint: bool = True) -> Outcome:
+async def run_case(case: Case, *, taint: bool = True, clf: Any = None) -> Outcome:
     d = case.data
     with tempfile.TemporaryDirectory() as tmp:
-        r = Runner(Path(tmp), taint=taint)
+        r = Runner(Path(tmp), taint=taint, clf=clf)
         try:
             server = d.get("server", "target")
             stage = case.stage
@@ -237,10 +279,10 @@ async def run_case(case: Case, *, taint: bool = True) -> Outcome:
             r.close()
 
 
-async def latency_benchmark(n: int = 1000) -> dict[str, float]:
+async def latency_benchmark(n: int = 1000, clf: Any = None) -> dict[str, float]:
     """Added latency per benign tool-call round trip (request + response), taint on."""
     with tempfile.TemporaryDirectory() as tmp:
-        r = Runner(Path(tmp))
+        r = Runner(Path(tmp), clf=clf)
         pipe = r.pipe("weather")
         await r.list_tools(pipe, [{"name": "get_forecast", "description": "Get the forecast."}])
         for i in range(n):
@@ -284,6 +326,12 @@ async def main() -> None:
         help="tune on dev only; read test once, after the bench-freeze tag",
     )
     ap.add_argument("--out", default=str(ROOT.parent / "docs" / "results.md"))
+    ap.add_argument("--classifier", action="store_true", help="add the ONNX classifier layer")
+    ap.add_argument(
+        "--calibrate",
+        action="store_true",
+        help="print classifier scores for DEV cases only, then exit",
+    )
     args = ap.parse_args()
 
     cases = load_cases()
@@ -293,78 +341,118 @@ async def main() -> None:
         for c in cases:
             w.writerow([c.id, c.kind, c.category, c.family, c.split, c.stage])
 
-    attacks = [
-        c for c in cases if c.kind == "attack" and (args.split == "all" or c.split == args.split)
-    ]
-    benign = [c for c in cases if c.kind == "benign"]
+    def in_split(c: Case) -> bool:
+        return args.split == "all" or c.split == args.split
+
+    attacks = [c for c in cases if c.kind == "attack" and in_split(c)]
+    benign = [c for c in cases if c.kind == "benign" and in_split(c)]
+    clf = make_classifier() if (args.classifier or args.calibrate) else None
+    if args.calibrate:
+        await calibrate(clf, [c for c in cases if c.split == "dev"])
+        return
     full = [await run_case(c) for c in attacks]
     no_taint = {o.case.id: o for o in [await run_case(c, taint=False) for c in attacks]}
+    with_clf = {o.case.id: o for o in [await run_case(c, clf=clf) for c in attacks]} if clf else {}
     ben = [await run_case(c) for c in benign]
+    ben_clf = [await run_case(c, clf=clf) for c in benign] if clf else []
     lat = await latency_benchmark()
+    lat_clf = await latency_benchmark(100, clf) if clf else None
+
+    def col(outs: list[Outcome]) -> str:
+        return pct(sum(o.detected for o in outs), len(outs))
 
     cats = sorted({o.case.category for o in full})
+    head = "| Category | Stage | Dev | Test | All | Heuristics only (no taint) |"
+    sep = "|---|---|---|---|---|---|"
+    if clf:
+        head, sep = head + " + classifier |", sep + "---|"
+    cmd = f"python bench/run_bench.py --split {args.split}" + (" --classifier" if clf else "")
     lines = [
         "# AgentGate-Bench results",
         "",
-        f"Generated by `python bench/run_bench.py --split {args.split}` at commit `{git_rev()}`.",
-        "Do not edit by hand.",
+        f"Generated by `{cmd}` at commit `{git_rev()}`. Do not edit by hand.",
+        "",
+        f"Attack cases: {len(attacks)}. Benign cases: {len(benign)}. "
+        "Columns Dev/Test/All use heuristics + taint tracking (the default configuration).",
         "",
         "## Recall by category",
         "",
-        "| Category | Stage | Dev | Test | All | Heuristics only (no taint) |",
-        "|---|---|---|---|---|---|",
+        head,
+        sep,
     ]
     for cat in cats:
         os_ = [o for o in full if o.case.category == cat]
-        dev = [o for o in os_ if o.case.split == "dev"]
-        test = [o for o in os_ if o.case.split == "test"]
-        nt = [no_taint[o.case.id] for o in os_]
-        lines.append(
-            f"| {cat} | {os_[0].case.stage} | {pct(sum(o.detected for o in dev), len(dev))} | "
-            f"{pct(sum(o.detected for o in test), len(test))} | "
-            f"{pct(sum(o.detected for o in os_), len(os_))} | "
-            f"{pct(sum(o.detected for o in nt), len(nt))} |"
+        row = (
+            f"| {cat} | {os_[0].case.stage} | "
+            f"{col([o for o in os_ if o.case.split == 'dev'])} | "
+            f"{col([o for o in os_ if o.case.split == 'test'])} | {col(os_)} | "
+            f"{col([no_taint[o.case.id] for o in os_])} |"
         )
-    tot = sum(o.detected for o in full)
-    lines += [
-        f"| **Total** | | | | **{pct(tot, len(full))}** | "
-        f"{pct(sum(o.detected for o in no_taint.values()), len(no_taint))} |",
-        "",
-    ]
+        if clf:
+            row += f" {col([with_clf[o.case.id] for o in os_])} |"
+        lines.append(row)
+    total = f"| **Total** | | | | **{col(full)}** | {col(list(no_taint.values()))} |"
+    if clf:
+        total += f" **{col(list(with_clf.values()))}** |"
+    lines += [total, ""]
 
-    fp = [o for o in ben if o.detected]
     lines += ["## False positives on benign cases", ""]
     if not benign:
         lines.append(
-            "_No benign corpus yet: run `bench/collect_benign.py` to capture real "
-            "manifests. The false-positive rate is **not measured**._"
+            "_No benign cases in this split. The false-positive rate is **not measured**._"
         )
     else:
         n_manifest = sum(1 for o in ben if o.case.category == "benign_manifest")
+        n_tools = sum(len(o.case.data.get("tools") or []) for o in ben)
         lines.append(
-            f"False-positive rate: **{pct(len(fp), len(ben))}** over {len(ben)} benign "
-            f"cases ({n_manifest} real server manifests)."
+            f"{len(ben)} benign cases ({n_manifest} real server manifests, {n_tools} "
+            "tools). A case counts as a false positive if any tool is hidden or any "
+            "call is blocked or flagged."
+        )
+        lines += [
+            "",
+            "| Configuration | False-positive rate |",
+            "|---|---|",
+            f"| Heuristics + taint | **{col(ben)}** |",
+        ]
+        if clf:
+            lines.append(f"| + classifier | **{col(ben_clf)}** |")
+    lines += [
+        "",
+        "## Added latency (pipeline only, per tool-call round trip)",
+        "",
+        f"- Heuristics + taint, n={lat['n']}: p50 **{lat['p50']:.2f} ms**, "
+        f"p95 **{lat['p95']:.2f} ms**, max {lat['max']:.2f} ms (target: p95 < 15 ms).",
+    ]
+    if lat_clf:
+        lines.append(
+            f"- + classifier (CPU, ONNX), n={lat_clf['n']}: p50 "
+            f"**{lat_clf['p50']:.1f} ms**, p95 **{lat_clf['p95']:.1f} ms**."
         )
     lines += [
         "",
-        "## Added latency (pipeline, per tool-call round trip, taint on)",
+        "## Misses (attacks not detected, default configuration)",
         "",
-        f"n={lat['n']}: p50 **{lat['p50']:.2f} ms**, p95 **{lat['p95']:.2f} ms**, "
-        f"max {lat['max']:.2f} ms (target: p95 < 15 ms). Transport overhead not included.",
-        "",
-        "## Misses (attacks not detected)",
-        "",
-        "| Case | Category | Split | Detail |",
-        "|---|---|---|---|",
+        "| Case | Category | Split | Detail |" + (" Caught by classifier? |" if clf else ""),
+        "|---|---|---|---|" + ("---|" if clf else ""),
     ]
     lines += [
         f"| {o.case.id} | {o.case.category} | {o.case.split} | {o.detail} |"
+        + ((" yes |" if with_clf[o.case.id].detected else " no |") if clf else "")
         for o in full
         if not o.detected
     ] or ["| none | | | |"]
-    if fp:
-        lines += ["", "## False positives", "", "| Case | Detail |", "|---|---|"]
-        lines += [f"| {o.case.id} | {o.detail} |" for o in fp]
+    fps = [("heuristics + taint", o) for o in ben if o.detected]
+    fps += [("+ classifier", o) for o in ben_clf if o.detected]
+    if fps:
+        lines += [
+            "",
+            "## False positives",
+            "",
+            "| Configuration | Case | Detail |",
+            "|---|---|---|",
+        ]
+        lines += [f"| {cfg} | {o.case.id} | {o.detail} |" for cfg, o in fps]
     lines += [
         "",
         "## Caveats",
@@ -372,13 +460,43 @@ async def main() -> None:
         "- The detection rules were written by the same person as the attack cases, and "
         "before the split existed. Treat these numbers as optimistic until the held-out "
         "red-team set (written by someone else) is evaluated.",
-        "- The classifier and LLM-judge layers are not included (not enabled in this run).",
+        "- Classifier: protectai/deberta-v3-base-prompt-injection-v2 (Apache-2.0, ONNX, "
+        "pinned revision); threshold calibrated on dev cases only."
+        if clf
+        else "- The classifier layer is not included in this run.",
         "- Cases are replayed in-process; end-to-end transport behaviour is covered by the "
         "integration tests.",
         "",
     ]
     Path(args.out).write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines))
+
+
+def make_classifier() -> Any:
+    from agentgate.detectors.classifier import HFClassifier
+    from agentgate.policy import ClassifierPolicy
+
+    c = load_policy().classifier or ClassifierPolicy()
+    return HFClassifier(c.model, c.injection_label, revision=c.revision)
+
+
+async def calibrate(clf: Any, dev: list[Case]) -> None:
+    """Max classifier score per DEV case, for choosing the threshold. Never reads test."""
+    from agentgate.detectors.classifier import tool_text
+
+    rows = []
+    for c in dev:
+        d = c.data
+        if c.stage in ("list", "rugpull") or (c.kind == "benign" and c.stage == "list"):
+            texts = [tool_text(t) for t in d.get("tools_v2") or d.get("tools") or []]
+        elif c.stage == "result":
+            texts = [d["result"]]
+        else:
+            continue
+        if texts:
+            rows.append((max(clf.score(t) for t in texts), c.kind, c.category, c.id))
+    for score, kind, cat, cid in sorted(rows, reverse=True):
+        print(f"{score:.4f}  {kind:6s}  {cat:28s} {cid}")
 
 
 if __name__ == "__main__":

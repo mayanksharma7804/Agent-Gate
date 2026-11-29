@@ -46,7 +46,9 @@ egress:
 # Off by default. Calibrate the threshold on the benchmark dev split only, then freeze it.
 classifier:
   enabled: false
-  model: protectai/deberta-v3-base-prompt-injection-v2   # check the licence before release
+  model: protectai/deberta-v3-base-prompt-injection-v2   # Apache-2.0, ONNX export
+  revision: 90c9989b1a342275dd0d1a95aad283c04e075671      # pinned
   injection_label: INJECTION
-  threshold: 0.9
+  threshold: 0.99         # chosen on the dev split only
   scan_results: true
+  scan_manifests: false   # benign browser/shell tool descriptions score like attacks

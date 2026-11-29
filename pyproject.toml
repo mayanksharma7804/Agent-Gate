@@ -30,8 +30,10 @@ http = [
   "uvicorn>=0.29",
 ]
 ml = [
-  "transformers>=4.40",
-  "torch>=2.2",
+  "onnxruntime>=1.17",
+  "tokenizers>=0.15",
+  "huggingface_hub>=0.23",
+  "numpy>=1.26",
 ]
 dev = [
   "agentgate-mcp[http]",
@@ -76,3 +78,7 @@ python_version = "3.11"
 strict = true
 mypy_path = "src"
 packages = ["agentgate"]
+
+[[tool.mypy.overrides]]
+module = ["onnxruntime", "onnxruntime.*", "tokenizers", "huggingface_hub", "numpy"]
+ignore_missing_imports = true

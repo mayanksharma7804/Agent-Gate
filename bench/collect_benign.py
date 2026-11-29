@@ -142,7 +142,9 @@ def version(eco: str, pkg: str) -> str:
         else:
             cmd = [sys.executable, "-m", "pip", "index", "versions", pkg]
         out = subprocess.run(cmd, capture_output=True, text=True, timeout=60).stdout.strip()
-        return out.split("(")[-1].rstrip(")") if eco == "pypi" else out.splitlines()[-1]
+        if eco == "pypi":  # first line looks like: "pkg (1.2.3)"
+            return out.splitlines()[0].split("(")[-1].rstrip(")").strip()
+        return out.splitlines()[-1]
     except Exception:  # noqa: BLE001
         return "unknown"
 

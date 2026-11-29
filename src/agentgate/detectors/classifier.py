@@ -1,16 +1,18 @@
 """D2 layer 2: prompt-injection classifier over tool descriptions (D2) and tool results (D4).
 
-Off by default (policy `classifier.enabled`). The default backend is a Hugging Face
-text-classification model, loaded lazily so the core package needs no ML dependencies:
+Off by default (policy `classifier.enabled`). The default backend runs a Hugging Face model's
+ONNX export with onnxruntime, loaded lazily so the core package needs no ML dependencies:
 
     pip install "agentgate-mcp[ml]"
 
-The default model id must have its licence checked before release (plan §3). The threshold is
-calibrated on the benchmark's dev split only, then frozen.
+Default model: protectai/deberta-v3-base-prompt-injection-v2 (Apache-2.0, checked on its Hugging
+Face model card 29 Nov 2026), pinned to a revision. The threshold is calibrated on the
+benchmark's dev split only, then frozen.
 """
 
 from __future__ import annotations
 
+import os
 from typing import Any, Protocol
 
 from agentgate.findings import Finding, Severity
@@ -26,33 +28,86 @@ class InjectionClassifier(Protocol):
 
 
 class HFClassifier:
-    """Lazy wrapper around a transformers text-classification pipeline."""
+    """Prompt-injection classifier from a Hugging Face model's ONNX export.
 
-    def __init__(self, model: str, injection_label: str = "INJECTION", max_chars: int = 4000):
+    Uses onnxruntime + tokenizers (tens of MB) instead of PyTorch (gigabytes). Long texts are
+    split into overlapping 512-token windows and the highest window score wins, so an
+    injection hidden at the end of a long tool result is still seen.
+    """
+
+    def __init__(
+        self,
+        model: str,
+        injection_label: str = "INJECTION",
+        max_chars: int = 20_000,
+        revision: str | None = None,
+    ) -> None:
         self.model, self.injection_label, self.max_chars = model, injection_label, max_chars
-        self._pipe: Any = None
+        self.revision = revision
+        self._session: Any = None
+        self._tok: Any = None
+        self._label_idx = 1
+        self._input_names: list[str] = []
 
-    def _load(self) -> Any:
-        if self._pipe is None:
-            try:
-                from transformers import pipeline  # type: ignore[import-not-found]
-            except ImportError as e:
-                raise RuntimeError(
-                    "classifier enabled but transformers is missing: pip install "
-                    "'agentgate-mcp[ml]'"
-                ) from e
-            self._pipe = pipeline(
-                "text-classification", model=self.model, truncation=True, max_length=512, top_k=None
+    def _load(self) -> None:
+        if self._session is not None:
+            return
+        try:
+            import onnxruntime as ort  # type: ignore[import-not-found,unused-ignore]
+            from huggingface_hub import (  # type: ignore[import-not-found,unused-ignore]
+                hf_hub_download,
             )
-        return self._pipe
+            from tokenizers import Tokenizer  # type: ignore[import-not-found,unused-ignore]
+        except ImportError as e:
+            raise RuntimeError(
+                "classifier enabled but ML extras are missing: pip install 'agentgate-mcp[ml]'"
+            ) from e
+        import json
+
+        def get(name: str) -> str:
+            return str(hf_hub_download(self.model, f"onnx/{name}", revision=self.revision))
+
+        with open(get("config.json"), encoding="utf-8") as fh:
+            config = json.load(fh)
+        labels = {str(v).upper(): int(k) for k, v in config.get("id2label", {}).items()}
+        self._label_idx = labels.get(self.injection_label.upper(), 1)
+        tok = Tokenizer.from_file(get("tokenizer.json"))
+        tok.enable_truncation(max_length=512, stride=64)
+        tok.enable_padding(length=None)
+        self._tok = tok
+        opts = ort.SessionOptions()
+        opts.intra_op_num_threads = max(1, (os.cpu_count() or 2) // 2)
+        self._session = ort.InferenceSession(
+            get("model.onnx"), opts, providers=["CPUExecutionProvider"]
+        )
+        self._input_names = [i.name for i in self._session.get_inputs()]
 
     def score(self, text: str) -> float:
-        out = self._load()(text[: self.max_chars])
-        rows = out[0] if out and isinstance(out[0], list) else out
-        for row in rows:
-            if str(row.get("label", "")).upper() == self.injection_label.upper():
-                return float(row["score"])
-        return 0.0
+        import numpy as np  # type: ignore[import-not-found,unused-ignore]
+
+        self._load()
+        enc = self._tok.encode(text[: self.max_chars])
+        windows = [enc, *enc.overflowing]
+        best = 0.0
+        for i in range(0, len(windows), 8):  # small batches keep memory flat
+            batch = windows[i : i + 8]
+            n = max(len(w.ids) for w in batch)
+
+            def pad(rows: list[list[int]], n: int = n) -> Any:
+                return np.array([r + [0] * (n - len(r)) for r in rows], dtype=np.int64)
+
+            feeds = {
+                "input_ids": pad([w.ids for w in batch]),
+                "attention_mask": pad([w.attention_mask for w in batch]),
+                "token_type_ids": pad([w.type_ids for w in batch]),
+            }
+            logits = self._session.run(
+                None, {k: v for k, v in feeds.items() if k in self._input_names}
+            )[0]
+            e = np.exp(logits - logits.max(axis=1, keepdims=True))
+            probs = e / e.sum(axis=1, keepdims=True)
+            best = max(best, float(probs[:, self._label_idx].max()))
+        return best
 
 
 def scan(

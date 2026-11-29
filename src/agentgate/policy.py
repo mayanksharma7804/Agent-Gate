@@ -65,10 +65,15 @@ def _default_severity_actions() -> dict[Severity, Action]:
 
 class ClassifierPolicy(_Strict):
     enabled: bool = False
-    model: str = "protectai/deberta-v3-base-prompt-injection-v2"  # verify licence before release
+    model: str = "protectai/deberta-v3-base-prompt-injection-v2"  # Apache-2.0
+    revision: str | None = "90c9989b1a342275dd0d1a95aad283c04e075671"  # pinned for reproducibility
     injection_label: str = "INJECTION"
-    threshold: float = 0.9  # calibrate on the benchmark dev split only, then freeze
+    # Chosen on the dev split (29 Nov 2026): 0.90-0.99 were equivalent; the top limits FPs.
+    threshold: float = 0.99
     scan_results: bool = True
+    # Off by default: on the benchmark dev split, legitimate browser/shell tool descriptions
+    # score as high as attacks, so manifest scanning mostly adds false positives.
+    scan_manifests: bool = False
 
 
 class Policy(_Strict):

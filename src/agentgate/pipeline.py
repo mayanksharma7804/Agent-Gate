@@ -268,7 +268,7 @@ class Pipeline:
             name = str(tool.get("name", ""))
             fs = self._guard("poisoning", poisoning.scan_tool, tool)
             fs += self._guard("manifest_guard", manifest_guard.shadowing, name, tool, others)
-            if self.classifier is not None:
+            if self.classifier is not None and self.policy.classifier.scan_manifests:
                 fs += self._guard(
                     "classifier",
                     classifier.scan,
