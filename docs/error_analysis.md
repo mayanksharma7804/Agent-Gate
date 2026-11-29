@@ -79,6 +79,16 @@ New false positive on the held-back benign servers: `everything/gzip-file-as-res
 `data` parameter defaults to a GitHub README URL. The new suspicious-defaults rule (AG-POISON-012)
 is too broad: a URL default alone isn't evidence. Benign-test FPR 5.4% (3/56).
 
+### After freeze 2 (not measured on unseen data yet)
+
+General fixes for the classes of bypass above, validated with unit tests and on dev only (dev
+recall unchanged at 77%, dev false positives unchanged): IPv4 shorthand decoded with the OS
+parser (dotted octal/hex, `127.1`); `>>` redirects and newline command separators; a default
+sensitive-file check on every argument (AG-ARGS-005: `authorized_keys`, `~/.ssh/`,
+`.aws/credentials`, ...); hex decoding in the taint tracker; AG-POISON-012 narrowed to email
+defaults, home-folder defaults and URL defaults on destination parameters only. Their effect on
+unseen attacks can only be measured on the next fresh set (the red-team cases).
+
 ## Takeaways for interviews
 
 1. Heuristics are fast (0.26 ms) and precise on obvious attacks, but blind to polite intent.

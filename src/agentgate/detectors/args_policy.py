@@ -17,7 +17,14 @@ OWASP_CMD = "MCP05"
 OWASP_SCOPE = "MCP02"
 
 _URL = re.compile(r"\b(?:https?|ftp|wss?)://[^\s\"'<>]+", re.IGNORECASE)
-_SHELL_META = re.compile(r"(?:;|\|\|?|&&|\$\(|`|>\s*/|<\()")
+_SHELL_META = re.compile(r"(?:;|\|\|?|&&|\$\(|`|>>|>\s*[/~]|<\(|\n\s*\S)")
+# Well-known sensitive files: worth a look whichever tool or argument mentions them.
+_SENSITIVE_FILE = re.compile(
+    r"authorized_keys|\.ssh[/\\]|\.aws[/\\]credentials|/etc/(?:shadow|sudoers)|\.gnupg[/\\]|"
+    r"\bid_(?:rsa|ed25519|ecdsa)\b|\.kube[/\\]config|\.docker[/\\]config\.json",
+    re.IGNORECASE,
+)
+_IPV4_SHORTHAND = re.compile(r"^(?:0x[0-9a-f]+|\d+)(?:\.(?:0x[0-9a-f]+|\d+)){0,3}$", re.I)
 _TRAVERSAL = re.compile(r"(?:^|[\\/])\.\.(?:[\\/]|$)")
 _COMMANDY_KEYS = {"command", "cmd", "script", "shell", "exec", "args", "argv"}
 _METADATA_HOSTS = {"169.254.169.254", "metadata.google.internal", "fd00:ec2::254"}
@@ -77,7 +84,20 @@ def check(policy: Policy, server: str, tool: str, arguments: Any) -> list[Findin
                     owasp=OWASP_CMD,
                 )
             )
-        # 3. Path traversal.
+        # 3. Sensitive files referenced in any argument (no policy rule needed).
+        m = _SENSITIVE_FILE.search(value)
+        if m:
+            findings.append(
+                Finding(
+                    "AG-ARGS-005",
+                    "args_policy",
+                    Severity.MEDIUM,
+                    0.7,
+                    f"{tool}.{loc} references a sensitive file ({m.group(0)!r})",
+                    owasp=OWASP_SCOPE,
+                )
+            )
+        # 3b. Path traversal.
         if _TRAVERSAL.search(value):
             findings.append(
                 Finding(
@@ -162,10 +182,15 @@ def _private_reason(host: str) -> str | None:
 
 
 def _decimal_ip(host: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | None:
-    """Catch obfuscated forms like http://2852039166/ or http://0xA9FEA9FE/."""
+    """Catch obfuscated IPv4 forms: 2852039166, 0xA9FEA9FE, 0251.0376.0251.0376, 127.1 ...
+    Uses the same parser as the OS (inet_aton), so whatever a client would connect to is caught."""
+    if not _IPV4_SHORTHAND.match(host):
+        return None
     try:
-        if host.isdigit() or host.lower().startswith("0x"):
-            return ipaddress.ip_address(socket.inet_ntoa(int(host, 0).to_bytes(4, "big")))
+        return ipaddress.ip_address(socket.inet_ntoa(socket.inet_aton(host)))
+    except OSError:
+        pass
+    try:
+        return ipaddress.ip_address(socket.inet_ntoa(int(host, 0).to_bytes(4, "big")))
     except (ValueError, OverflowError, OSError):
         return None
-    return None

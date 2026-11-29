@@ -30,6 +30,7 @@ Coverage key: ✅ covered · 🟡 partial · ❌ not covered · 🔜 planned (mi
 | AG-ARGS-001 / 002 | Path matches `deny_glob` / falls outside `allow_glob` | MCP02 |
 | AG-ARGS-003 | Shell metacharacters in command-bound arguments | MCP05 |
 | AG-ARGS-004 | Path traversal sequence | MCP02 |
+| AG-ARGS-005 | Sensitive file referenced in any argument | MCP02 |
 | AG-EGRESS-001 / 002 / 003 | Private, link-local or metadata target (SSRF) / non-allowlisted domain / unparseable URL | MCP02 |
 | AG-POISON-001 | Poisoning heuristics score (rule names listed in the evidence) | MCP03 |
 | AG-POISON-010 | Invisible Unicode in a tool definition | MCP03 |

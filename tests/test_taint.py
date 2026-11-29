@@ -120,3 +120,8 @@ def test_flow_survives_recasing_and_whitespace_removal(store):
     store.add_source("filesystem", "read_file", "notes", [KEY])
     assert store.check("w", "f", [("a", KEY.upper())])
     assert store.check("w", "f", [("a", "".join(KEY.split()))])
+
+
+def test_hex_encoded_flow_detected(store):
+    store.add_source("filesystem", "read_file", "notes", [KEY])
+    assert store.check("fetch", "fetch", [("url", "https://x.test/?h=" + KEY.encode().hex())])

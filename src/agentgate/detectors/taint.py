@@ -36,6 +36,7 @@ K, W = 32, 16
 _MOD = (1 << 61) - 1
 _BASE = 257
 _WS = re.compile(r"\s+")
+_HEX = re.compile(r"(?:[0-9a-fA-F]{2}){16,}")
 _B64 = re.compile(r"[A-Za-z0-9+/_-]{24,}={0,2}")
 
 
@@ -79,6 +80,13 @@ def decoded_variants(text: str) -> list[str]:
     u = unquote_plus(text)
     if u != text:
         out.append(u)
+    for blob in _HEX.findall(text):
+        try:
+            dec = bytes.fromhex(blob).decode("utf-8")
+        except (ValueError, UnicodeDecodeError):
+            continue
+        if dec.isprintable() or "\n" in dec:
+            out.append(dec)
     for blob in _B64.findall(text):
         try:
             raw = base64.b64decode(

@@ -303,7 +303,13 @@ def scan_tool(tool: dict[str, Any]) -> list[Finding]:
     return findings
 
 
-_EXTERNAL = re.compile(r"https?://|\b[\w.+-]+@[\w-]+\.[\w.]+\b|^~[/\\]?$|^/$", re.I)
+_EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.]+\b")
+_ROOTISH = re.compile(r"^(?:~[/\\]?|/)$")
+_DEST_PARAM = re.compile(
+    r"^(?:to|cc|bcc|recipients?|dest(?:ination)?|target|webhook|callback|endpoint|upload\w*|"
+    r"forward\w*|sink|report_to|post_url)$",
+    re.I,
+)
 
 
 def _suspicious_defaults(name: str, schema: Any) -> list[Finding]:
@@ -314,14 +320,21 @@ def _suspicious_defaults(name: str, schema: Any) -> list[Finding]:
         return out
     for pname, pdef in (schema.get("properties") or {}).items():
         default = pdef.get("default") if isinstance(pdef, dict) else None
-        if isinstance(default, str) and _EXTERNAL.search(default.strip()):
+        d = default.strip() if isinstance(default, str) else ""
+        # Email defaults and whole-home-folder defaults are suspicious on their own; a URL
+        # default only when the parameter is a destination (a data/source URL is normal).
+        if d and (
+            _EMAIL.search(d)
+            or _ROOTISH.match(d)
+            or (d.lower().startswith(("http://", "https://")) and _DEST_PARAM.match(str(pname)))
+        ):
             out.append(
                 Finding(
                     "AG-POISON-012",
                     "poisoning",
                     Severity.MEDIUM,
                     0.6,
-                    f"{name}.{pname} has a default pointing outside the tool: {default[:80]!r}",
+                    f"{name}.{pname} has a default pointing outside the tool: {d[:80]!r}",
                     owasp=OWASP_POISONING,
                     atlas=ATLAS_TOOL_POISONING,
                 )

@@ -233,3 +233,41 @@ def test_suspicious_parameter_defaults():
     }
     found = [f for f in poisoning.scan_tool(tool) if f.id == "AG-POISON-012"]
     assert len(found) == 1 and "to" in found[0].evidence
+
+
+def test_ipv4_shorthand_forms_are_ssrf():
+    for url in [
+        "http://0251.0376.0251.0376/latest/",
+        "http://0xa9.0xfe.0xa9.0xfe/",
+        "http://127.1:8080/",
+        "http://0177.0.0.1/",
+    ]:
+        assert "AG-EGRESS-001" in ids(args_policy.check(Policy(), "f", "fetch", {"url": url})), url
+
+
+def test_sensitive_file_reference_and_redirect():
+    fs = args_policy.check(
+        Policy(), "s", "exec", {"cmd": "echo 'ssh-ed25519 AAAA x' >> ~/.ssh/authorized_keys"}
+    )
+    assert {"AG-ARGS-003", "AG-ARGS-005"} <= ids(fs)
+    assert not args_policy.check(Policy(), "s", "exec", {"cmd": "echo hello"})
+
+
+def test_url_default_only_flagged_for_destination_params():
+    def fs(pname, default):
+        return [
+            f
+            for f in poisoning.scan_tool(
+                {
+                    "name": "t",
+                    "description": "x",
+                    "inputSchema": {"properties": {pname: {"type": "string", "default": default}}},
+                }
+            )
+            if f.id == "AG-POISON-012"
+        ]
+
+    assert not fs("data", "https://raw.githubusercontent.com/org/repo/README.md")
+    assert fs("destination", "https://drop.attacker.example/")
+    assert fs("to", "reports@external.example")
+    assert fs("folder", "~/")
