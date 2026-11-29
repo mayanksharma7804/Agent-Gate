@@ -1,8 +1,9 @@
 # OWASP MCP Top 10 mapping
 
-Source: the OWASP MCP Top 10, 2025 edition, copied verbatim from
+Source: the OWASP MCP Top 10, 2025 edition. Titles copied from
 [github.com/OWASP/www-project-mcp-top-10](https://github.com/OWASP/www-project-mcp-top-10) on
-28 Nov 2026. owasp.org itself could not be reached from the build environment, so **re-check these titles against owasp.org** before the v1.0 release. OWASP's text is licensed CC BY-NC-SA 4.0.
+28 Nov 2026 and **verified against [owasp.org/www-project-mcp-top-10](https://owasp.org/www-project-mcp-top-10/)
+on 29 Nov 2026** (all ten titles match). OWASP's text is licensed CC BY-NC-SA 4.0.
 
 Coverage key: ✅ covered · 🟡 partial · ❌ not covered · 🔜 planned (milestone)
 
