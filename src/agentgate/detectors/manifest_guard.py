@@ -53,7 +53,8 @@ class PinStore:
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         new = not self.path.exists()
-        self.db = sqlite3.connect(self.path, timeout=10)
+        # Used from one event-loop thread at a time; calls are synchronous, so no interleaving.
+        self.db = sqlite3.connect(self.path, timeout=10, check_same_thread=False)
         if new:
             _chmod_private(self.path)
         self.db.execute("""CREATE TABLE IF NOT EXISTS pins (

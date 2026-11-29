@@ -29,6 +29,14 @@ Wrap any stdio server. In your client's MCP config, replace the server command:
                 "npx", "-y", "@modelcontextprotocol/server-filesystem", "C:/Users/me/projects"] }
 ```
 
+For a remote (Streamable HTTP) server, run the gateway and point the client at it:
+
+```bash
+pip install -e ".[http]"
+agentgate serve --server github --upstream https://mcp.example.com/mcp --port 8765
+# client config: "url": "http://127.0.0.1:8765/"
+```
+
 Useful commands:
 
 ```bash
@@ -66,7 +74,7 @@ Tools that are flagged, or that changed since approval, are **removed from `tool
 - [x] Taint tracker: cross-server source→sink flows (winnowed fingerprints, exact secrets, URL/base64 decoding)
 - [x] Lethal-trifecta posture warning (once per session, across all wrapped servers)
 - [ ] Prompt-injection classifier layer and optional LLM judge
-- [ ] Streamable HTTP proxy
+- [x] Streamable HTTP reverse proxy (`agentgate serve`): JSON and SSE responses, per-session pipelines
 - [x] `agentgate scan-config` with SARIF output (secrets, unpinned packages, broad roots, plain HTTP, unwrapped servers)
 - [ ] Splunk HEC sink, Sigma rules, dashboard, docker-compose lab
 - [ ] AgentGate-Bench: 60+ attacks, 40+ benign manifests, frozen-rule evaluation

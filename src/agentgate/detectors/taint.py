@@ -99,7 +99,8 @@ class TaintStore:
         p = Path(path)
         p.parent.mkdir(parents=True, exist_ok=True)
         new = not p.exists()
-        self.db = sqlite3.connect(p, timeout=10)
+        # Used from one event-loop thread at a time; calls are synchronous, so no interleaving.
+        self.db = sqlite3.connect(p, timeout=10, check_same_thread=False)
         if new and os.name != "nt":
             os.chmod(p, 0o600)
         self.db.executescript("""

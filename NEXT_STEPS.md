@@ -10,6 +10,7 @@
 
 - docs/owasp_mapping.md and docs/threat_model.md (Week 0)
 - docs/related_work.md (Cisco MCP Scanner and Snyk Agent Scan, from their READMEs)
+- Streamable HTTP proxy (`agentgate serve`), e2e tested in JSON and SSE modes
 - Hypothesis fuzz tests: random bytes and malformed JSON-RPC never crash the pipeline
 - `agentgate scan-config` (D7): AG-CFG-001..005, SARIF 2.1.0 output; config paths need re-checking per client docs
 - Lethal-trifecta posture warning (AG-POSTURE-001)
@@ -18,7 +19,6 @@
   caught across servers (separate wrap processes); URL/base64 decoding before matching
 
 ## Next
-0. Push to github.com/mayanksharma7804/Agent-Gate (blocked: GitHub account not linked to Claude)
 1. Add mcpwall to docs/related_work.md once its repo/README is found
 2. Verify MITRE ATLAS technique IDs on atlas.mitre.org and fill the `atlas` field of findings
-3. Streamable HTTP proxy (Week 6), then, Splunk pack, benchmark
+3. Splunk HEC sink + Sigma rules + dashboard + docker lab (Week 7); classifier layer; benchmark

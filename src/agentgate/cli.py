@@ -184,3 +184,46 @@ def scan_config(
         sarif.write_text(json.dumps(to_sarif(findings), indent=2), encoding="utf-8")
         out.print(f"SARIF written to {sarif}")
     raise typer.Exit(1 if any(f.severity.value in ("high", "critical") for f in findings) else 0)
+
+
+@app.command()
+def serve(
+    upstream: Annotated[
+        str, typer.Option(help="Upstream MCP endpoint, e.g. http://localhost:8000/mcp")
+    ],
+    server: Annotated[str, typer.Option("--server", "-s", help="Logical server name.")],
+    host: Annotated[str, typer.Option(help="Interface to listen on.")] = "127.0.0.1",
+    port: Annotated[int, typer.Option(help="Port to listen on.")] = 8765,
+    policy: Annotated[Path | None, typer.Option(help="Policy YAML file.")] = None,
+    client: Annotated[str, typer.Option(help="Client name recorded in audit logs.")] = "unknown",
+) -> None:
+    """Run a Streamable HTTP MCP server behind AgentGate (reverse proxy).
+
+    Point the client at http://HOST:PORT/ instead of the upstream URL.
+    """
+    try:
+        import uvicorn
+
+        from agentgate.transport.http import HttpGateway
+    except ImportError:
+        err.print("The HTTP proxy needs extras: pip install 'agentgate-mcp[http]'")
+        raise typer.Exit(2) from None
+
+    pol = load_policy(policy)
+    store = PinStore(pins_path())
+    taint = TaintStore(home() / "taint.db")
+    approver = make_approver(pol.defaults.approvals)
+
+    def make_pipeline(session: str) -> Pipeline:
+        log = AuditLog(
+            audit_path(), session=f"http-{uuid.uuid4().hex[:8]}", server=server, client=client
+        )
+        return Pipeline(pol, server, store, log, approver, taint)
+
+    gw = HttpGateway(upstream, make_pipeline)
+    err.print(f"AgentGate: http://{host}:{port}/  ->  {upstream}  (server={server})")
+    try:
+        uvicorn.run(gw.app, host=host, port=port, log_level="warning")
+    finally:
+        store.close()
+        taint.close()
