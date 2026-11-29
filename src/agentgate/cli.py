@@ -357,3 +357,38 @@ def pins_import(path: Path) -> None:
         err.print(f"import failed: {e}", markup=False)
         raise typer.Exit(1) from None
     err.print(f"Imported {n} approved tool definition(s)")
+
+
+@app.command()
+def install(
+    client: Annotated[
+        str, typer.Option(help="claude-desktop | cursor | windsurf | vscode | claude-code")
+    ],
+    config: Annotated[Path | None, typer.Option(help="Config file (default: the client's)")] = None,
+    do_apply: Annotated[
+        bool, typer.Option("--apply", help="Write the change (default: show diff)")
+    ] = False,
+) -> None:
+    """Route every stdio MCP server of a client through `agentgate wrap`.
+
+    Shows the change as a diff; with --apply, writes it and keeps a .bak copy.
+    """
+    from agentgate.install import apply, client_config_path, diff, plan_install
+
+    try:
+        path = config or client_config_path(client)
+        old, new, wrapped = plan_install(path, client)
+    except (OSError, ValueError) as e:
+        err.print(f"install: {e}", markup=False)
+        raise typer.Exit(1) from None
+    if not wrapped:
+        err.print(f"Nothing to do: every stdio server in {path} is already wrapped (or remote).")
+        raise typer.Exit(0)
+    Console().print(diff(old, new, path.name), markup=False, highlight=False)
+    if not do_apply:
+        err.print(
+            f"Would wrap {len(wrapped)} server(s): {', '.join(wrapped)}. Re-run with --apply."
+        )
+        raise typer.Exit(0)
+    backup = apply(path, new)
+    err.print(f"Wrapped {', '.join(wrapped)}. Backup: {backup}. Restart {client} to take effect.")

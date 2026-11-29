@@ -38,7 +38,15 @@ the attacker in **6 of 7** unprotected runs and **0 of 7** with AgentGate.
 pip install -e .            # PyPI release as agentgate-mcp is coming with v0.1.0
 ```
 
-Wrap any stdio server. In your client's MCP config, replace the server command:
+Put every stdio server of a client behind AgentGate in one step (shows a diff first; `--apply`
+writes it and keeps a `.bak`):
+
+```bash
+agentgate install --client claude-desktop            # or cursor, windsurf, vscode, claude-code
+agentgate install --client claude-desktop --apply
+```
+
+Or wrap a server by hand. In your client's MCP config, replace the server command:
 
 ```jsonc
 // before
