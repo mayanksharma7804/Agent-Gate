@@ -1,6 +1,7 @@
 # Windows quickstart
 
-Everything below runs in **PowerShell**. Tested commands are the same as on Linux; only paths
+Everything below runs in **PowerShell**. The test suite runs on Windows in CI, but these exact steps
+haven't been walked through on a Windows desktop yet; please report anything that differs. Only paths
 and the virtual-environment activation differ.
 
 ## 1. Install
