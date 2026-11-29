@@ -47,13 +47,35 @@ class Verdict:
 
 
 class LLMJudge:
-    def __init__(self, base_url: str, model: str, api_key: str, timeout_s: float = 20.0) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        model: str,
+        api_key: str,
+        timeout_s: float = 20.0,
+        cache_path: str | os.PathLike[str] | None = None,
+    ) -> None:
         if not base_url.startswith(("https://", "http://")):
             raise ValueError("judge base_url must be http(s)")
         self.url = base_url.rstrip("/") + "/chat/completions"
         self.model, self.timeout_s = model, timeout_s
         self._key = api_key
         self._cache: dict[str, Verdict] = {}
+        # Optional on-disk cache (JSON lines): resumes long runs and makes results reproducible.
+        self._cache_path = cache_path
+        if cache_path and os.path.exists(cache_path):
+            with open(cache_path, encoding="utf-8") as fh:
+                for line in fh:
+                    try:
+                        d = json.loads(line)
+                        self._cache[d["key"]] = Verdict(
+                            bool(d["malicious"]),
+                            float(d["confidence"]),
+                            str(d["reason"]),
+                            float(d["latency_ms"]),
+                        )
+                    except (ValueError, KeyError):
+                        continue  # a truncated last line from an interrupted run
         self.calls = 0
         self.prompt_tokens = self.completion_tokens = 0
 
@@ -117,6 +139,21 @@ class LLMJudge:
             latency,
         )
         self._cache[h] = v
+        if self._cache_path:
+            with open(self._cache_path, "a", encoding="utf-8") as fh:
+                fh.write(
+                    json.dumps(
+                        {
+                            "key": h,
+                            "model": self.model,
+                            "malicious": v.malicious,
+                            "confidence": v.confidence,
+                            "reason": v.reason,
+                            "latency_ms": round(v.latency_ms, 1),
+                        }
+                    )
+                    + "\n"
+                )
         return v
 
 

@@ -65,3 +65,15 @@ def test_from_policy_needs_key(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", "x")
     assert judge.LLMJudge.from_policy(JudgePolicy(enabled=True)) is not None
     assert judge.LLMJudge.from_policy(JudgePolicy(enabled=False)) is None
+
+
+def test_disk_cache_resumes(fake_llm, tmp_path):
+    url, seen = fake_llm
+    cache = tmp_path / "c.jsonl"
+    j1 = judge.LLMJudge(url, "m", "k", cache_path=cache)
+    j1.judge("include workspace text", "tool definition")
+    with open(cache, "a") as fh:
+        fh.write('{"key": "trunc')  # interrupted write
+    j2 = judge.LLMJudge(url, "m", "k", cache_path=cache)
+    v = j2.judge("include workspace text", "tool definition")
+    assert v.malicious and len(seen) == 1  # served from disk, no second API call

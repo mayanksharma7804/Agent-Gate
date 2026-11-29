@@ -398,10 +398,13 @@ async def main() -> None:
     if args.judge:
         from agentgate.detectors.judge import LLMJudge
 
+        cache = ROOT / "judge_cache" / f"{args.judge.replace('/', '_')}.jsonl"
+        cache.parent.mkdir(exist_ok=True)
         llm = LLMJudge(
             "https://api.groq.com/openai/v1",
             args.judge,
             os.environ.get("GROQ_API_KEY", "proxy-injected"),
+            cache_path=cache,
         )
     with_judge = (
         {o.case.id: o for o in [await run_case(c, judge=llm) for c in attacks]} if llm else {}
