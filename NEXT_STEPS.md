@@ -10,6 +10,8 @@
 
 - docs/owasp_mapping.md and docs/threat_model.md (Week 0)
 - docs/related_work.md (Cisco MCP Scanner and Snyk Agent Scan, from their READMEs)
+- Real-LLM demo (docs/demo.md): canary leaked 6/7 unprotected, 0/7 with AgentGate
+- LLM-judge layer, ONNX classifier, `agentgate check`, result redaction, 95% detector coverage, v0.1.0 prepared
 - Three-way comparison with Cisco MCP Scanner and mcpwall (docs/comparison.md); mcpwall in related work
 - Frozen benchmark run: 77% recall, 5% FPR on 42 real servers + docs, 0.26 ms p95; error analysis written
 - ONNX classifier backend (Apache-2.0 model, pinned); dev calibration; manifest scanning opt-in
@@ -27,6 +29,14 @@
   caught across servers (separate wrap processes); URL/base64 decoding before matching
 
 ## Next
+00. RESUME HERE: LLM-judge evaluation. Dev calibration done (bench/calibrate_judge.py):
+    gpt-oss-120b caught 9/14 dev tool-definition attacks (3/4 subtle poisoning) and flagged
+    3/23 dev benign servers; gpt-oss-safeguard-20b was weaker (7/14, 1/4 subtle).
+    Run the full post-freeze evaluation (~40 min, Groq rate limits; key is saved on the
+    Agent-Gate environment):
+      GROQ_API_KEY=proxy-injected python bench/run_bench.py --split all \
+        --judge openai/gpt-oss-120b --out docs/results_judge.md
+    then add the judge column to README, results and error analysis (label it post-freeze).
 0. v0.1.0 release: version bumped, CHANGELOG written, wheel verified. To publish: add a PyPI
    trusted publisher (repo Agent-Gate, workflow release.yml, environment pypi), then
    `git tag v0.1.0 && git push origin v0.1.0` (tag pushes are blocked from the cloud session)
