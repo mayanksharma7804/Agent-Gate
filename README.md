@@ -13,6 +13,10 @@ MCP client ──stdio──▶ agentgate wrap ──stdio──▶ real MCP ser
                    audit.jsonl  (→ Splunk / Wazuh, coming soon)
 ```
 
+![AgentGate Splunk dashboard: denied calls, blocked exfiltration flows, findings by OWASP MCP Top 10 category, and the attack chain by session](docs/img/splunk_dashboard.png)
+
+*The Splunk dashboard after replaying the demo attack chain in the lab (`lab/`). 10 of 12 detections fire, including two correlation rules. See [detections/README.md](detections/README.md).*
+
 ## Quickstart
 
 ```bash
@@ -77,7 +81,7 @@ Tools that are flagged, or that changed since approval, are **removed from `tool
 - [ ] Optional LLM judge layer
 - [x] Streamable HTTP reverse proxy (`agentgate serve`): JSON and SSE responses, per-session pipelines
 - [x] `agentgate scan-config` with SARIF output (secrets, unpinned packages, broad roots, plain HTTP, unwrapped servers)
-- [ ] Splunk HEC sink, Sigma rules, dashboard, docker-compose lab
+- [x] Splunk HEC sink, 15 Sigma rules (2 correlations), dashboard, docker-compose lab, run end to end
 - [ ] AgentGate-Bench: 60+ attacks, 40+ benign manifests, frozen-rule evaluation
 
 ## Development
