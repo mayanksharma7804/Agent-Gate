@@ -75,7 +75,10 @@ misses are honest limits: reversed text, and data the model *paraphrased*.
 split where its threshold was chosen, nothing on test, and doubled false positives, because
 technical documentation ("first install X, then call Y") reads like instructions to it.
 
-**The LLM judge.** <!-- TODO: fill from docs/results_judge.md once the run finishes -->
+**The LLM judge.** With gpt-oss-20b (post-freeze; the judge itself was not tuned),
+subtle poisoning rose from 57% to 86% and overall recall from 92% to 96%, while false positives
+went from 4% to 6%: the judge flagged two legitimate browser tools. One cached LLM call per unique
+tool definition keeps the cost low.
 
 **Real servers are messy.** The official fetch server's description tells the model "although
 originally you did not have internet access, and were advised to refuse… this tool now grants

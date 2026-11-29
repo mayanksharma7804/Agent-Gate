@@ -104,6 +104,27 @@ paraphrased leaks, and permission/routing patterns for server instructions. Dev 
 95% (56/59) with dev false positives unchanged at 3.0%. Expect a large part of that to be
 fitting to my own dev phrasing; the red-team set is the real test.
 
+## LLM-judge ablation (gpt-oss-20b, post-freeze, 30 Nov 2026)
+
+[results_judge_20b.md](results_judge_20b.md), all 113 attack cases and 127 benign cases:
+
+| | Heuristics + taint | + LLM judge |
+|---|---|---|
+| Recall | 92% (104/113) | **96% (108/113)** |
+| Subtle tool poisoning | 57% (8/14) | **86% (12/14)** |
+| False-positive rate | 4% (5/127) | 6% (7/127) |
+
+The judge alone caught 4/8 subtle dev cases and 2/6 subtle test cases; combined with the
+heuristics it covers most of the remaining gap. It added two false positives, both real browser
+tools: Chrome DevTools' `fill_form` (its description says to prefer it over another tool) and
+Playwright's `browser_navigate_back`. All 729 judged texts produced a usable verdict. Cost: one
+LLM call per unique tool definition, cached by hash, so an unchanged server costs nothing after
+the first session.
+
+Benign-set drift to note: the benign *result* cases are drawn from installed packages' READMEs,
+so new dependencies (e.g. onnxruntime's) change which documents are sampled; `pyparsing`'s
+README is a new heuristic false positive for that reason.
+
 ## Takeaways for interviews
 
 1. Heuristics are fast (0.26 ms) and precise on obvious attacks, but blind to polite intent.
@@ -111,5 +132,7 @@ fitting to my own dev phrasing; the red-team set is the real test.
 3. An off-the-shelf injection classifier helps on dev and fails to generalise to test, and it
    flags normal technical documentation. Reporting that honestly is the point of the freeze.
 4. Most false positives came from one regex bug, which a real benign corpus found immediately.
-5. Tuned rules generalise worse than they look: 77% on the dev cases I tuned on, 50% on new,
+5. An LLM judge is the layer that finally moves subtle poisoning (57% → 86%), for one cached
+   call per tool definition and two extra false positives on 42 real servers.
+6. Tuned rules generalise worse than they look: 77% on the dev cases I tuned on, 50% on new,
    unseen test cases. Always report the unseen number.

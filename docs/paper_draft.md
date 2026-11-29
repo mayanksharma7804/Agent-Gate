@@ -107,9 +107,10 @@ browser and shell tools of six real servers scored as high as attacks.
 newline-separated commands, fake tool-call markup in results, hex-encoded exfiltration and
 capability over-claims.
 
-**LLM judge.** <!-- TODO: fill from docs/results_judge.md (dev calibration so far: gpt-oss-120b
-caught 9/14 dev tool-definition attacks, including 3/4 subtle poisoning, and flagged 3/23 dev
-benign servers) -->
+**LLM judge.** With gpt-oss-20b (post-freeze; the judge itself was not tuned),
+subtle poisoning rose from 57% to 86% and overall recall from 92% to 96%, while false positives
+went from 4% to 6%: the judge flagged two legitimate browser tools. One cached LLM call per unique
+tool definition keeps the cost low.
 
 **Comparison.** On tool-definition attacks a static scanner can see, AgentGate caught 23/31 and
 Cisco MCP Scanner (YARA, offline) 6/31; on tool-call attacks AgentGate caught 19/21 and mcpwall

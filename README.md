@@ -118,6 +118,8 @@ were frozen (commit `ba3c71f`) before the test split was read.
 - **Generalisation check (corpus v2):** after adding 43 cases in new families and tuning on dev
   only, recall on the 20 new *unseen* test cases was **50%** vs 77% on dev
   ([results](docs/results_v2_test.md)). Rules fit what you've seen; this is the honest number.
+- **LLM-judge layer** (post-freeze, gpt-oss-20b): subtle poisoning 57% → **86%**, overall
+  92% → 96%, false positives 4% → 6% ([results](docs/results_judge_20b.md)).
 - Caveat: the same person wrote the rules and the attacks; a held-out red-team set is next.
 
 **Compared with existing tools** on the same cases ([details](docs/comparison.md)):
@@ -165,7 +167,7 @@ Tools that are flagged, or that changed since approval, are **removed from `tool
 - [x] `scan-config` (SARIF), `check`, lethal-trifecta posture warning
 - [x] Splunk pack (16 Sigma rules, dashboard, lab) and Wazuh rules, both verified on an attack chain
 - [x] AgentGate-Bench: 110 attacks, 42 real benign servers, two freezes, comparison, CI gate
-- [ ] LLM-judge results on the full benchmark (in progress, Groq free-tier quota)
+- [x] LLM-judge results with gpt-oss-20b (gpt-oss-120b run in progress, Groq free-tier quota)
 - [ ] Held-out red-team evaluation (needs an outside contributor)
 - [ ] PyPI release and demo video
 
