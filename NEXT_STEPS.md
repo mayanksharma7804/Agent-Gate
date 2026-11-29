@@ -10,6 +10,7 @@
 
 - docs/owasp_mapping.md and docs/threat_model.md (Week 0)
 - docs/related_work.md (Cisco MCP Scanner and Snyk Agent Scan, from their READMEs)
+- AgentGate-Bench: 60 attack cases, run_bench.py, baseline results (77% recall, 0.19 ms p95)
 - Splunk lab run end to end: 10 of 12 searches fire incl. both correlations (pySigma temporal bug patched)
 - Splunk HEC sink, 15 Sigma rules (incl. 2 correlations) -> SPL, dashboard, docker lab
 - MITRE ATLAS IDs on findings (verified against atlas-data 2026.11)
@@ -24,4 +25,7 @@
 
 ## Next
 1. Add mcpwall to docs/related_work.md once its repo/README is found
-3. Benchmark: grow the corpus, split dev/test by family, collect 40+ benign manifests
+3. Run bench/collect_benign.py (needs your OK: it runs ~50 third-party packages) -> real FPR
+4. Improve subtle-poisoning / indirect-injection recall using DEV misses only; enable the
+   classifier where huggingface.co is reachable; then tag bench-freeze and run --split test once
+5. Held-out red-team cases from a friend; comparison with Cisco MCP Scanner / Snyk Agent Scan

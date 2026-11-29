@@ -16,3 +16,24 @@ test split is evaluated. See the project plan §7.
 | `attacks/rugpull_01` | Rug pull | block after the definition changes |
 | `attacks/indirect_injection_01` | Indirect injection in results | flag result |
 | `attacks/exfil_subtle_01` | Secret exfiltration via arguments (subtle) | block at `tools/call` (taint) |
+
+## Data-driven cases (`cases/`)
+
+`cases/attacks/<category>.yaml` holds 60 attack cases in 10 categories; `run_bench.py` replays
+each through the real pipeline and writes `labels.csv` and `docs/results.md`.
+
+**Split discipline (record of what happened):**
+1. 29 Nov 2026: the baseline run (`--split all`, commit `517736f`) evaluated dev **and** test
+   before any tuning. No rules were changed because of it.
+2. From now on, tuning may only look at **dev** misses (`--split dev`, the default).
+3. Before reading test again: tag `bench-freeze`, run `--split test` once, and report it as is.
+4. Add the held-out red-team set (cases written by someone else) as a third split.
+
+Known limitation: with 2–4 families per category, the hash split is unbalanced (some
+categories land entirely in dev or entirely in test). More families per category will fix it.
+
+## Benign corpus
+
+`collect_benign.py` captures real `tools/list` manifests from ~50 popular open-source MCP
+servers into `benign/*.json`. It runs third-party packages, so run it in a disposable
+container or VM. Until it has been run, the false-positive rate is **not measured**.
