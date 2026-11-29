@@ -392,3 +392,25 @@ def install(
         raise typer.Exit(0)
     backup = apply(path, new)
     err.print(f"Wrapped {', '.join(wrapped)}. Backup: {backup}. Restart {client} to take effect.")
+
+
+@app.command()
+def report(
+    since: Annotated[float | None, typer.Option(help="Only the last N hours")] = None,
+    output: Annotated[
+        Path | None, typer.Option("--output", "-o", help="Write Markdown here")
+    ] = None,
+) -> None:
+    """Summarise the audit log as Markdown: decisions, top findings, blocked actions by session."""
+    from agentgate.report import load_events, render
+
+    path = audit_path()
+    if not path.exists():
+        err.print(f"No audit log at {path}")
+        raise typer.Exit(1)
+    text = render(load_events(path, since))
+    if output:
+        output.write_text(text, encoding="utf-8")
+        err.print(f"Wrote {output}")
+    else:
+        typer.echo(text)

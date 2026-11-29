@@ -72,6 +72,7 @@ Useful commands:
 agentgate pins                       # pinned tool definitions and their status
 agentgate approve weather            # review and approve new/changed tool definitions
 agentgate logs --findings            # recent audit events that had findings
+agentgate report -o report.md         # Markdown summary: decisions, top findings, blocked by session
 agentgate scan-config --sarif r.sarif  # audit client MCP configs (Claude, Cursor, VS Code, ...)
 agentgate check -s filesystem --input '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"read_file","arguments":{"path":"~/.ssh/id_rsa"}}}'
 agentgate check -s weather --manifest tools.json   # scan a tools/list result (exit 1 if blocked)
