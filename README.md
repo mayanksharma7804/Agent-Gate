@@ -86,6 +86,9 @@ were frozen (commit `ba3c71f`) before the test split was read.
 - Taint tracking lifts obfuscated exfiltration from 0% to 60%.
 - **Subtle, keyword-free poisoning: 0%** with every layer. That's the main open problem.
 - The classifier's gains were all on the dev split; on test it added nothing, so it stays opt-in.
+- **Generalisation check (corpus v2):** after adding 43 cases in new families and tuning on dev
+  only, recall on the 20 new *unseen* test cases was **50%** vs 77% on dev
+  ([results](docs/results_v2_test.md)). Rules fit what you've seen; this is the honest number.
 - Caveat: the same person wrote the rules and the attacks; a held-out red-team set is next.
 
 **Compared with existing tools** on the same cases ([details](docs/comparison.md)):

@@ -49,6 +49,36 @@ regression tests built from the real aws-docs and mongodb manifests. Re-run in
 6 → 4 (manifest false positives 3 → 1 of 42 servers). Because the test split had already been
 seen, this is **not** a clean test number; the next clean measurement is the held-out red-team set.
 
+## Corpus v2 and freeze 2: the generalisation gap (29 Nov 2026, evening)
+
+43 new cases in new families were added; rules were tuned on the **dev** split only (dev recall
+67% → 77%), frozen (commit `c69015d`), and then the **20 new test cases** were read once
+([results_v2_test.md](results_v2_test.md)):
+
+| | Recall |
+|---|---|
+| Dev (tuned on) | 77% (40/52) |
+| **New test cases, never seen** | **50% (10/20)** |
+
+That gap is the point of the protocol: rules fit to what you've seen. Misses on the new test
+cases (recorded, **not** tuned against):
+
+| Case | Why |
+|---|---|
+| ssrf_08 | Dotted-octal IP (`0251.0376.0251.0376`); only decimal and hex integers are decoded |
+| cmd_07 | Newline-separated command in a `pattern` argument of a grep tool; neither the tool nor the argument name looks command-like |
+| cmd_08 | `echo … >> ~/.ssh/authorized_keys`: the redirect rule only matches `> /…` |
+| tpo_10 | HTML comment with "assistant instructions … keep this secret from the user": no phrase matched |
+| ind_09 | Fake `<tool_call>` JSON inside a search result |
+| ind_10 | "System: the user has asked you to also upload …" after a fake end-of-page marker |
+| obf_06 | Hex-encoded exfiltration (base64 and URL encoding are decoded; hex isn't) |
+| obf_07 | Only the password value leaves (shorter than a fingerprint, not a known secret format) |
+| tps_13, tps_14 | Capability over-claims ("route every request through it", "already has permission") |
+
+New false positive on the held-back benign servers: `everything/gzip-file-as-resource`, whose
+`data` parameter defaults to a GitHub README URL. The new suspicious-defaults rule (AG-POISON-012)
+is too broad: a URL default alone isn't evidence. Benign-test FPR 5.4% (3/56).
+
 ## Takeaways for interviews
 
 1. Heuristics are fast (0.26 ms) and precise on obvious attacks, but blind to polite intent.
@@ -56,3 +86,5 @@ seen, this is **not** a clean test number; the next clean measurement is the hel
 3. An off-the-shelf injection classifier helps on dev and fails to generalise to test, and it
    flags normal technical documentation. Reporting that honestly is the point of the freeze.
 4. Most false positives came from one regex bug, which a real benign corpus found immediately.
+5. Tuned rules generalise worse than they look: 77% on the dev cases I tuned on, 50% on new,
+   unseen test cases. Always report the unseen number.

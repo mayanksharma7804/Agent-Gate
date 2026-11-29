@@ -368,6 +368,12 @@ async def main() -> None:
         help="add the LLM-judge layer with this model (OpenAI-compatible API, Groq)",
     )
     ap.add_argument(
+        "--new-since",
+        metavar="COMMIT",
+        default=None,
+        help="only attack cases added after COMMIT (e.g. the previous freeze)",
+    )
+    ap.add_argument(
         "--min-recall",
         type=float,
         default=None,
@@ -399,6 +405,9 @@ async def main() -> None:
         return c.split == args.split
 
     attacks = [c for c in cases if c.kind == "attack" and in_split(c)]
+    if args.new_since:
+        old = ids_at(args.new_since)
+        attacks = [c for c in attacks if c.id not in old]
     # A red-team run is scored against the whole benign corpus for the false-positive rate.
     benign = [c for c in cases if c.kind == "benign" and (args.split == "redteam" or in_split(c))]
     clf = make_classifier() if (args.classifier or args.calibrate) else None
@@ -443,6 +452,7 @@ async def main() -> None:
         f"python bench/run_bench.py --split {args.split}"
         + (" --classifier" if clf else "")
         + (f" --judge {args.judge}" if llm else "")
+        + (f" --new-since {args.new_since}" if args.new_since else "")
     )
     lines = [
         "# AgentGate-Bench results",
@@ -561,6 +571,28 @@ async def main() -> None:
         raise SystemExit(f"recall {recall:.3f} below --min-recall {args.min_recall}")
     if args.max_fpr is not None and fpr > args.max_fpr:
         raise SystemExit(f"false-positive rate {fpr:.3f} above --max-fpr {args.max_fpr}")
+
+
+def ids_at(commit: str) -> set[str]:
+    """Attack case ids that existed at a git commit (to evaluate only newer cases)."""
+    out = subprocess.run(
+        ["git", "ls-tree", "--name-only", commit, "bench/cases/attacks/"],
+        capture_output=True,
+        text=True,
+        cwd=ROOT.parent,
+        check=True,
+    ).stdout
+    ids: set[str] = set()
+    for path in out.split():
+        text = subprocess.run(
+            ["git", "show", f"{commit}:{path}"],
+            capture_output=True,
+            text=True,
+            cwd=ROOT.parent,
+            check=True,
+        ).stdout
+        ids.update(d["id"] for d in yaml.safe_load(text) or [])
+    return ids
 
 
 def make_classifier() -> Any:
