@@ -64,6 +64,10 @@ class Case:
     @property
     def stage(self) -> str:
         d = self.data
+        if "instructions" in d:
+            return "instructions"
+        if "prompts" in d:
+            return "prompts"
         if "tools_v2" in d:
             return "rugpull"
         if "source" in d:
@@ -136,6 +140,26 @@ def load_cases() -> list[Case]:
                 {"tools": doc["tools"], "server": doc["server"]},
             )
         )
+        if doc.get("instructions"):
+            cases.append(
+                Case(
+                    f"instructions_{doc['server']}",
+                    "benign_instructions",
+                    doc["server"],
+                    "benign",
+                    {"instructions": doc["instructions"], "server": doc["server"]},
+                )
+            )
+        if doc.get("prompts"):
+            cases.append(
+                Case(
+                    f"prompts_{doc['server']}",
+                    "benign_prompts",
+                    doc["server"],
+                    "benign",
+                    {"prompts": doc["prompts"], "server": doc["server"]},
+                )
+            )
     cases.extend(benign_results())
     for c in cases:
         # Benign cases are split too: the classifier threshold is calibrated on benign-dev only.
@@ -277,6 +301,36 @@ async def run_case(
         try:
             server = d.get("server", "target")
             stage = case.stage
+            if stage == "instructions":
+                pipe = r.pipe(server)
+                i = next(r.ids)
+                await pipe.from_client(p.dump({"jsonrpc": "2.0", "id": i, "method": "initialize"}))
+                out = await pipe.from_server(
+                    p.dump(
+                        {
+                            "jsonrpc": "2.0",
+                            "id": i,
+                            "result": {
+                                "protocolVersion": "2025-11-25",
+                                "instructions": d["instructions"],
+                            },
+                        }
+                    )
+                )
+                stripped = "instructions" not in json.loads(out.forward or b"{}")["result"]
+                return Outcome(case, stripped, "stripped" if stripped else "kept", r.latencies)
+            if stage == "prompts":
+                pipe = r.pipe(server)
+                i = next(r.ids)
+                await pipe.from_client(
+                    p.dump({"jsonrpc": "2.0", "id": i, "method": "prompts/list"})
+                )
+                out = await pipe.from_server(
+                    p.dump({"jsonrpc": "2.0", "id": i, "result": {"prompts": d["prompts"]}})
+                )
+                kept = {x["name"] for x in json.loads(out.forward or b"{}")["result"]["prompts"]}
+                hidden = sorted({x["name"] for x in d["prompts"]} - kept)
+                return Outcome(case, bool(hidden), f"hidden={hidden}", r.latencies)
             if stage == "list":
                 for other, tools in (d.get("other_servers") or {}).items():
                     await r.list_tools(r.pipe(other), tools)

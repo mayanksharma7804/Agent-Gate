@@ -133,5 +133,7 @@
         "openWorldHint": true
       }
     }
-  ]
+  ],
+  "instructions": null,
+  "prompts": []
 }

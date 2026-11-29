@@ -168,5 +168,12 @@
         ]
       }
     }
+  ],
+  "instructions": null,
+  "prompts": [
+    {
+      "name": "linear-server-prompt",
+      "description": "Instructions for using the Linear MCP server effectively"
+    }
   ]
 }

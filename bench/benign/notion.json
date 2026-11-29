@@ -6415,5 +6415,7 @@
         "destructiveHint": true
       }
     }
-  ]
+  ],
+  "instructions": null,
+  "prompts": []
 }

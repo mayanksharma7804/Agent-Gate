@@ -288,5 +288,23 @@
         "openWorldHint": true
       }
     }
+  ],
+  "instructions": null,
+  "prompts": [
+    {
+      "name": "web_search_help",
+      "description": "Get help with web search using Exa"
+    },
+    {
+      "name": "agent_research_help",
+      "description": "Get help structuring a multi-step Exa Agent research run.",
+      "arguments": [
+        {
+          "name": "task",
+          "description": "The research task to turn into an Exa Agent run",
+          "required": false
+        }
+      ]
+    }
   ]
 }

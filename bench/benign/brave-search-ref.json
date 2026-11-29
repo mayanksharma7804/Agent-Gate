@@ -52,5 +52,7 @@
         ]
       }
     }
-  ]
+  ],
+  "instructions": null,
+  "prompts": []
 }

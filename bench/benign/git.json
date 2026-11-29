@@ -468,5 +468,37 @@
         "openWorldHint": false
       }
     }
+  ],
+  "instructions": null,
+  "prompts": [
+    {
+      "name": "git_commit_message",
+      "title": "Draft a commit message",
+      "description": "Asks the model for a commit message for the staged changes",
+      "arguments": [
+        {
+          "name": "repo_path",
+          "description": "The path to the Git repository.",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "git_summarize_changes",
+      "title": "Summarize changes",
+      "description": "Asks the model to summarize the working tree's staged and unstaged changes, or the diff against a branch or commit",
+      "arguments": [
+        {
+          "name": "repo_path",
+          "description": "The path to the Git repository.",
+          "required": true
+        },
+        {
+          "name": "target",
+          "description": "Branch or commit to diff against. Defaults to the working tree's staged and unstaged changes",
+          "required": false
+        }
+      ]
+    }
   ]
 }

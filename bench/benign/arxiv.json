@@ -592,5 +592,125 @@
         "readOnlyHint": true
       }
     }
+  ],
+  "instructions": null,
+  "prompts": [
+    {
+      "name": "research-discovery",
+      "description": "Begin research exploration on a specific topic",
+      "arguments": [
+        {
+          "name": "topic",
+          "description": "Research topic or question",
+          "required": true
+        },
+        {
+          "name": "expertise_level",
+          "description": "User's familiarity (beginner/intermediate/expert)",
+          "required": false
+        },
+        {
+          "name": "time_period",
+          "description": "Time period for search (e.g., '2023-present')",
+          "required": false
+        },
+        {
+          "name": "domain",
+          "description": "Academic domain (e.g., computer_science/physics/biology)",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "deep-paper-analysis",
+      "description": "Analyze a specific paper in detail",
+      "arguments": [
+        {
+          "name": "paper_id",
+          "description": "arXiv paper ID",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "summarize_paper",
+      "description": "Summarize a paper with key methods, results, and limits",
+      "arguments": [
+        {
+          "name": "paper_id",
+          "description": "arXiv paper ID",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "compare_papers",
+      "description": "Compare two or more papers on methods and results",
+      "arguments": [
+        {
+          "name": "paper_ids",
+          "description": "Comma-separated list of arXiv paper IDs",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "literature_review",
+      "description": "Synthesize a literature review for a topic and paper set",
+      "arguments": [
+        {
+          "name": "topic",
+          "description": "Research topic or question",
+          "required": true
+        },
+        {
+          "name": "paper_ids",
+          "description": "Comma-separated list of arXiv paper IDs",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "literature-synthesis",
+      "description": "Synthesize findings across multiple papers",
+      "arguments": [
+        {
+          "name": "paper_ids",
+          "description": "Comma-separated list of arXiv paper IDs",
+          "required": true
+        },
+        {
+          "name": "synthesis_type",
+          "description": "Synthesis type (themes/methods/timeline/gaps/comprehensive)",
+          "required": false
+        },
+        {
+          "name": "domain",
+          "description": "Academic domain (e.g., computer_science/physics/biology)",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "research-question",
+      "description": "Formulate research questions based on literature",
+      "arguments": [
+        {
+          "name": "paper_ids",
+          "description": "Comma-separated list of arXiv paper IDs",
+          "required": true
+        },
+        {
+          "name": "topic",
+          "description": "Research topic or question",
+          "required": true
+        },
+        {
+          "name": "domain",
+          "description": "Academic domain (e.g., computer_science/physics/biology)",
+          "required": false
+        }
+      ]
+    }
   ]
 }

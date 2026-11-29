@@ -60,5 +60,19 @@
         "openWorldHint": true
       }
     }
+  ],
+  "instructions": null,
+  "prompts": [
+    {
+      "name": "fetch",
+      "description": "Fetch a URL and extract its contents as markdown",
+      "arguments": [
+        {
+          "name": "url",
+          "description": "URL to fetch",
+          "required": true
+        }
+      ]
+    }
   ]
 }

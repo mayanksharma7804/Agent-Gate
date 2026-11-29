@@ -886,5 +886,7 @@
         "openWorldHint": true
       }
     }
-  ]
+  ],
+  "instructions": "Desktop Commander provides tools for working with the user's authorized device.\n- Filesystem tools handle direct file and directory operations within configured access boundaries.\n- Terminal process tools support shell commands, REPLs, and long-running processes. start_process creates a process session; interact_with_process sends input; read_process_output reads later output; force_terminate ends a session.\n- Search tools are session-based. start_search creates a search session; get_more_search_results reads its results; stop_search ends it early.\n- Absolute paths are generally the most reliable because relative paths depend on the active working directory.\n- allowedDirectories and each tool's schema, annotations, and documented constraints define the operational boundaries.",
+  "prompts": []
 }

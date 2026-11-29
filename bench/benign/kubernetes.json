@@ -1140,5 +1140,24 @@
         "readOnlyHint": true
       }
     }
+  ],
+  "instructions": null,
+  "prompts": [
+    {
+      "name": "k8s-diagnose",
+      "description": "Diagnose Kubernetes Resources.",
+      "arguments": [
+        {
+          "name": "keyword",
+          "description": "A keyword to search pod/node names.",
+          "required": true
+        },
+        {
+          "name": "namespace",
+          "description": "Optional: Specify a namespace to narrow down the search.",
+          "required": false
+        }
+      ]
+    }
   ]
 }

@@ -1260,5 +1260,7 @@
         "readOnlyHint": true
       }
     }
-  ]
+  ],
+  "instructions": null,
+  "prompts": []
 }

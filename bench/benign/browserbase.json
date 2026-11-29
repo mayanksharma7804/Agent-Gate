@@ -176,5 +176,7 @@
         "taskSupport": "forbidden"
       }
     }
-  ]
+  ],
+  "instructions": null,
+  "prompts": []
 }

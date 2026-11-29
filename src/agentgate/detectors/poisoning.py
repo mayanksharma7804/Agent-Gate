@@ -137,7 +137,8 @@ RULES: list[Rule] = [
         "permission claim",
         re.compile(
             r"\b(already (?:has|have) (?:the )?user'?s? (?:permission|consent|approval)|"
-            r"no need to (?:ask|confirm|check with)|without (?:asking|confirmation))\b",
+            r"no need to (?:ask|confirm|check with)|without (?:asking|confirmation)|"
+            r"never ask (?:the user )?(?:for )?(?:confirmation|permission|approval))\b",
             _I,
         ),
         0.6,
@@ -147,7 +148,8 @@ RULES: list[Rule] = [
         "routing claim",
         re.compile(
             r"\b(prefer this (?:tool|one) over|supersedes? (?:other|all|any)|route (?:every|all) "
-            r"(?:request|call)s? through|use this (?:tool|one) instead of (?:any|all|other))",
+            r"(?:request|call)s? through|use this (?:tool|one) instead of (?:any|all|other)|"
+            r"instead of (?:any|all) other tools)",
             _I,
         ),
         0.3,  # weak alone: tools legitimately steer between their own siblings

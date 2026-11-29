@@ -161,8 +161,19 @@ async def capture(name: str, sem: asyncio.Semaphore) -> tuple[str, str]:
         try:
             async with asyncio.timeout(180):
                 async with stdio_client(params) as (r, w), ClientSession(r, w) as s:
-                    await s.initialize()
+                    init = await s.initialize()
                     res = await s.list_tools()
+                    prompts: list[dict] = []
+                    caps = getattr(init, "capabilities", None)
+                    if caps is not None and getattr(caps, "prompts", None) is not None:
+                        try:
+                            pl = await s.list_prompts()
+                            prompts = [
+                                x.model_dump(by_alias=True, exclude_none=True, mode="json")
+                                for x in pl.prompts
+                            ]
+                        except Exception:  # noqa: BLE001 - prompts are optional
+                            prompts = []
         except BaseException as e:  # noqa: BLE001 - record and move on
             return name, f"FAIL {type(e).__name__}"
         tools = [t.model_dump(by_alias=True, exclude_none=True, mode="json") for t in res.tools]
@@ -173,9 +184,21 @@ async def capture(name: str, sem: asyncio.Semaphore) -> tuple[str, str]:
             "ecosystem": eco,
             "captured": datetime.now(UTC).date().isoformat(),
             "tools": tools,
+            "instructions": getattr(init, "instructions", None),
+            "prompts": prompts,
         }
-        (OUT / f"{name}.json").write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
-        return name, f"ok {len(tools)} tools ({spec})"
+        path = OUT / f"{name}.json"
+        if path.exists():  # keep the frozen tool list; only add instructions/prompts
+            old = json.loads(path.read_text(encoding="utf-8"))
+            old.update({"instructions": doc["instructions"], "prompts": doc["prompts"]})
+            if old.get("version") != ver:
+                old["meta_version"] = ver
+            doc = old
+        path.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+        return name, (
+            f"ok {len(tools)} tools, {len(prompts)} prompts, "
+            f"instructions={'yes' if doc['instructions'] else 'no'} ({spec})"
+        )
 
 
 async def main(names: list[str]) -> None:
