@@ -354,6 +354,18 @@ async def main() -> None:
         help="add the LLM-judge layer with this model (OpenAI-compatible API, Groq)",
     )
     ap.add_argument(
+        "--min-recall",
+        type=float,
+        default=None,
+        help="exit 1 if default-configuration recall is below this (0..1)",
+    )
+    ap.add_argument(
+        "--max-fpr",
+        type=float,
+        default=None,
+        help="exit 1 if the benign false-positive rate is above this (0..1)",
+    )
+    ap.add_argument(
         "--calibrate",
         action="store_true",
         help="print classifier scores for DEV cases only, then exit",
@@ -525,6 +537,13 @@ async def main() -> None:
     ]
     Path(args.out).write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(lines))
+    recall = sum(o.detected for o in full) / max(1, len(full))
+    fpr = sum(o.detected for o in ben) / max(1, len(ben))
+    print(f"\nrecall={recall:.3f} fpr={fpr:.3f}")
+    if args.min_recall is not None and recall < args.min_recall:
+        raise SystemExit(f"recall {recall:.3f} below --min-recall {args.min_recall}")
+    if args.max_fpr is not None and fpr > args.max_fpr:
+        raise SystemExit(f"false-positive rate {fpr:.3f} above --max-fpr {args.max_fpr}")
 
 
 def make_classifier() -> Any:

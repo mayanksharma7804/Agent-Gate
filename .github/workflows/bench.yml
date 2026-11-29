@@ -1,0 +1,22 @@
+# Benchmark regression check: fails if detection quality on the DEV split drops.
+# (The test split is never used for gating; it is read once per freeze, by hand.)
+name: Bench regression
+on:
+  push:
+  pull_request:
+
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: python bench/run_bench.py --split dev --out bench-dev.md --min-recall 0.70 --max-fpr 0.08
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-dev-results
+          path: bench-dev.md
