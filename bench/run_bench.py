@@ -654,20 +654,33 @@ def judge_texts(cases: list[Case]) -> list[str]:
 
 
 def judge_prefill(llm: Any, cases: list[Case]) -> None:
-    """Judge every unique text up front, saving each verdict to the on-disk cache. If the API
-    quota runs out, stop cleanly; a later run resumes from the cache."""
+    """Judge every unique text up front, saving each verdict to the on-disk cache. Waits out
+    per-minute rate limits; stops cleanly on the daily limit or other errors, and a later run
+    resumes from the cache."""
+    import time
     import urllib.error
 
     texts = judge_texts(cases)
+
+    def stop(i: int, why: str) -> None:
+        raise SystemExit(
+            f"LLM judge prefill stopped at {i - 1}/{len(texts)} texts ({why}). "
+            "Verdicts so far are cached; re-run later to resume."
+        )
+
     for i, text in enumerate(texts, 1):
-        try:
-            llm.judge(text, "tool definition")
-        except (urllib.error.HTTPError, OSError, ValueError) as e:
-            raise SystemExit(
-                f"LLM judge prefill stopped at {i - 1}/{len(texts)} texts "
-                f"({type(e).__name__}: {str(e)[:120]}). Verdicts so far are "
-                "cached; re-run later to resume."
-            ) from None
+        for attempt in range(12):
+            try:
+                llm.judge(text, "tool definition")
+                break
+            except urllib.error.HTTPError as e:
+                body = e.read().decode("utf-8", "replace") if e.code == 429 else ""
+                if e.code == 429 and "per day" not in body and attempt < 11:
+                    time.sleep(60)  # tokens-per-minute limit: clears within a minute
+                    continue
+                stop(i, f"HTTP {e.code}: {body[:160] or e.reason}")
+            except (OSError, ValueError) as e:
+                stop(i, f"{type(e).__name__}: {str(e)[:120]}")
         if i % 50 == 0:
             print(f"judge prefill {i}/{len(texts)}", flush=True)
     print(f"judge prefill complete: {len(texts)} texts", flush=True)
