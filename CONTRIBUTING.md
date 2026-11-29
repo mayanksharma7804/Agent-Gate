@@ -18,7 +18,7 @@ pytest -q && ruff check . && ruff format --check . && mypy
   explicit exception, and it's off by default).
 - **Benchmark discipline.** Tune detectors on the **dev** split only
   (`python bench/run_bench.py --split dev`). Never tune against the test split or the
-  red-team set. CI fails if dev recall drops below 0.70 or the false-positive rate rises above
+  red-team set. CI fails if dev recall drops below 0.85 or the false-positive rate rises above
   0.08.
 - New attack cases go in `bench/cases/attacks/<category>.yaml` with a `family`; the family
   decides the dev/test split, so give a new idea a new family.
