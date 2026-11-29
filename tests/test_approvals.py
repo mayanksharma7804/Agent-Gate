@@ -69,3 +69,28 @@ def test_make_approver_telegram_needs_env(monkeypatch):
     monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "t")
     monkeypatch.setenv("TELEGRAM_CHAT_ID", "1")
     assert isinstance(make_approver("telegram"), TelegramApprover)
+
+
+async def test_tty_approver_allow_deny_and_timeout(monkeypatch):
+    import time
+
+    from agentgate.approvals import TtyApprover
+
+    tty = TtyApprover(timeout_s=0.5)
+    monkeypatch.setattr(TtyApprover, "_prompt", staticmethod(lambda p: True))
+    assert await tty.ask("run?") is True
+    monkeypatch.setattr(TtyApprover, "_prompt", staticmethod(lambda p: False))
+    assert await tty.ask("run?") is False
+
+    def no_tty(p):
+        raise OSError("no terminal")
+
+    monkeypatch.setattr(TtyApprover, "_prompt", staticmethod(no_tty))
+    assert await tty.ask("run?") is False  # no terminal -> fail closed
+
+    monkeypatch.setattr(TtyApprover, "_prompt", staticmethod(lambda p: time.sleep(2) or True))
+    assert await tty.ask("run?") is False  # nobody answers -> fail closed
+
+
+async def test_deny_approver():
+    assert await DenyApprover().ask("x") is False
