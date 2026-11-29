@@ -10,6 +10,8 @@
 
 - docs/owasp_mapping.md and docs/threat_model.md (Week 0)
 - docs/related_work.md (Cisco MCP Scanner and Snyk Agent Scan, from their READMEs)
+- Frozen benchmark run: 77% recall, 5% FPR on 42 real servers + docs, 0.26 ms p95; error analysis written
+- ONNX classifier backend (Apache-2.0 model, pinned); dev calibration; manifest scanning opt-in
 - AgentGate-Bench: 60 attack cases, run_bench.py, baseline results (77% recall, 0.19 ms p95)
 - Splunk lab run end to end: 10 of 12 searches fire incl. both correlations (pySigma temporal bug patched)
 - Splunk HEC sink, 15 Sigma rules (incl. 2 correlations) -> SPL, dashboard, docker lab
@@ -27,7 +29,8 @@
 0. v0.1 release: wheel verified in a clean venv. To publish: add a PyPI trusted publisher
    (repo Agent-Gate, workflow release.yml, environment pypi), bump the version, push tag v0.1.0
 1. Add mcpwall to docs/related_work.md once its repo/README is found
-2. Run bench/collect_benign.py (needs your OK: it runs ~50 third-party packages) -> real FPR
-3. Improve subtle-poisoning / indirect-injection recall using DEV misses only; enable the
-   classifier where huggingface.co is reachable; then tag bench-freeze and run --split test once
+2. Post-freeze fixes from docs/error_analysis.md (sensitive-path regex on domain names;
+   reversed-text fingerprints). Report any re-run as post-freeze, not as a clean test result
+3. Push the bench-freeze tag yourself (the session's git proxy refused tag pushes):
+   git tag -a bench-freeze ba3c71f -m 'freeze' && git push origin bench-freeze
 4. Held-out red-team cases from a friend; comparison with Cisco MCP Scanner / Snyk Agent Scan
