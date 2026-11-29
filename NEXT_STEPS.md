@@ -10,6 +10,7 @@
 
 - docs/owasp_mapping.md and docs/threat_model.md (Week 0)
 - docs/related_work.md (Cisco MCP Scanner and Snyk Agent Scan, from their READMEs)
+- Comparison with Cisco MCP Scanner (docs/comparison.md)
 - Frozen benchmark run: 77% recall, 5% FPR on 42 real servers + docs, 0.26 ms p95; error analysis written
 - ONNX classifier backend (Apache-2.0 model, pinned); dev calibration; manifest scanning opt-in
 - AgentGate-Bench: 60 attack cases, run_bench.py, baseline results (77% recall, 0.19 ms p95)
@@ -33,4 +34,5 @@
    for subtle poisoning; measure only on the held-out red-team set from now on
 3. Push the bench-freeze tag yourself (the session's git proxy refused tag pushes):
    git tag -a bench-freeze ba3c71f -m 'freeze' && git push origin bench-freeze
-4. Held-out red-team cases from a friend; comparison with Cisco MCP Scanner / Snyk Agent Scan
+4. Held-out red-team cases from a friend (the next clean measurement)
+5. Snyk Agent Scan comparison needs a SNYK_TOKEN (cloud API); Cisco comparison done

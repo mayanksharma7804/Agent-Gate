@@ -71,6 +71,12 @@ were frozen (commit `ba3c71f`) before the test split was read.
 - The classifier's gains were all on the dev split; on test it added nothing, so it stays opt-in.
 - Caveat: the same person wrote the rules and the attacks; a held-out red-team set is next.
 
+**Compared with Cisco MCP Scanner** (static mode, offline YARA rules; [details](docs/comparison.md)):
+on the tool-definition attacks a static scanner can see, AgentGate caught 23/31 and Cisco 6/31;
+on the 42 real benign servers, AgentGate flagged 1 and Cisco flagged 11. Runtime categories
+are n/a for a static scanner. Cisco's rules never saw these cases while mine were written
+alongside them, so this favours AgentGate; read the fairness notes.
+
 ## What it detects today
 
 | Detector | Where | OWASP MCP Top 10 (2025) |
