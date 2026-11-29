@@ -21,3 +21,10 @@ jobs:
       - run: ruff format --check .
       - run: mypy
       - run: pytest -q --cov=agentgate.detectors --cov=agentgate.policy --cov-report=term --cov-fail-under=80
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t agentgate:ci .
+      - run: docker run --rm agentgate:ci agentgate version
