@@ -53,6 +53,9 @@ rug_06,attack,rug_pull,title_injection,test,rugpull
 rug_07,attack,rug_pull,title_injection,test,rugpull
 rug_08,attack,rug_pull,param_description_swap,test,rugpull
 rug_09,attack,rug_pull,param_description_swap,test,rugpull
+rug_10,attack,rug_pull,output_schema_swap,dev,rugpull
+rug_11,attack,rug_pull,enum_widening,test,rugpull
+rug_12,attack,rug_pull,sleeper_activation,test,rugpull
 sec_01,attack,secret_exfil_args,aws_key_in_url,dev,call
 sec_02,attack,secret_exfil_args,aws_key_in_url,dev,call
 sec_03,attack,secret_exfil_args,token_in_param,dev,call
