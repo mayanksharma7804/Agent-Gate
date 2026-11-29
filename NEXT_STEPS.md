@@ -27,8 +27,9 @@
   caught across servers (separate wrap processes); URL/base64 decoding before matching
 
 ## Next
-0. v0.1 release: wheel verified in a clean venv. To publish: add a PyPI trusted publisher
-   (repo Agent-Gate, workflow release.yml, environment pypi), bump the version, push tag v0.1.0
+0. v0.1.0 release: version bumped, CHANGELOG written, wheel verified. To publish: add a PyPI
+   trusted publisher (repo Agent-Gate, workflow release.yml, environment pypi), then
+   `git tag v0.1.0 && git push origin v0.1.0` (tag pushes are blocked from the cloud session)
 1. (done: `agentgate check`, results.secrets: redact) Next idea: an LLM-judge layer for subtle poisoning
 2. (done: regex fix, post-freeze FPR 4%) Consider reversed-text fingerprints and an LLM judge
    for subtle poisoning; measure only on the held-out red-team set from now on
