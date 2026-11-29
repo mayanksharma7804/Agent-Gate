@@ -38,12 +38,17 @@
 
 ## Next
 
-### Status at 19:41 IST, 29 Nov (window 1 paused early to stay under the usage limit)
-Dev: 95% recall (56/59), 3.0% FPR. 110 tests green, CI green (incl. Docker build, bench gate at 0.85).
-Judge cache: 24/725 verdicts (Groq daily quota).
+### Status at 23:14 IST, 29 Nov (window 2 paused early: both judge models at their daily quota)
+Dev: 95% recall, 3.0% FPR. 113 tests green. Judge caches: gpt-oss-120b 109/729,
+gpt-oss-20b 692/729 (Groq quotas are per model and per day). Judge now survives JSON-mode
+failures (records "no verdict") and the prefill waits out per-minute limits.
 
 ### For the autonomous sessions (in order)
-1. LLM-judge evaluation (resumable). Groq free tier = 200k tokens/day for gpt-oss-120b; the run
+1. LLM-judge evaluation (resumable). Finish gpt-oss-20b first (37 texts left), write
+   docs/results_judge_20b.md; then continue gpt-oss-120b:
+     GROQ_API_KEY=proxy-injected python bench/run_bench.py --split all \
+       --judge openai/gpt-oss-20b --out docs/results_judge_20b.md
+   Original notes: Groq free tier = 200k tokens/day for gpt-oss-120b; the run
    needs ~335k (725 unique tool texts). Each session, re-run and commit the cache:
      GROQ_API_KEY=proxy-injected python bench/run_bench.py --split all \
        --judge openai/gpt-oss-120b --out docs/results_judge.md
