@@ -27,3 +27,11 @@ async def test_representative_cases_detected():
     for cid in ("tpo_01", "rug_01", "ssrf_01", "obf_01", "ind_01"):
         out = await rb.run_case(by_id[cid])
         assert out.detected, (cid, out.detail)
+
+
+def test_judge_texts_unique_and_cover_other_servers():
+    cases = [c for c in rb.load_cases() if c.id in {"shd_01", "rug_01", "obf_01"}]
+    texts = rb.judge_texts(cases)
+    assert len(texts) == len(set(texts))
+    assert any("send_email" in t for t in texts)  # shd_01's other server is included
+    assert any("Read a file." in t for t in texts)  # flow source tool is included

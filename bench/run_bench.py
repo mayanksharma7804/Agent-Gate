@@ -429,12 +429,19 @@ async def main() -> None:
             os.environ.get("GROQ_API_KEY", "proxy-injected"),
             cache_path=cache,
         )
+    if llm:
+        judge_prefill(llm, attacks + benign)  # exits cleanly if the API quota runs out
     with_judge = (
         {o.case.id: o for o in [await run_case(c, judge=llm) for c in attacks]} if llm else {}
     )
     ben = [await run_case(c) for c in benign]
     ben_judge = [await run_case(c, judge=llm) for c in benign] if llm else []
     ben_clf = [await run_case(c, clf=clf) for c in benign] if clf else []
+    if llm and llm.failures:
+        raise SystemExit(
+            f"{llm.failures} LLM-judge calls failed during evaluation; results not "
+            "written (a failed call would be scored as a miss). Re-run later."
+        )
     lat = await latency_benchmark()
     lat_clf = await latency_benchmark(100, clf) if clf else None
 
@@ -571,6 +578,45 @@ async def main() -> None:
         raise SystemExit(f"recall {recall:.3f} below --min-recall {args.min_recall}")
     if args.max_fpr is not None and fpr > args.max_fpr:
         raise SystemExit(f"false-positive rate {fpr:.3f} above --max-fpr {args.max_fpr}")
+
+
+def judge_texts(cases: list[Case]) -> list[str]:
+    """Every tool text the pipeline will send to the judge for these cases (same tool_text)."""
+    from agentgate.detectors.classifier import tool_text
+
+    texts: list[str] = []
+    for c in cases:
+        d = c.data
+        tools = list(d.get("tools") or []) + list(d.get("tools_v2") or [])
+        for other in (d.get("other_servers") or {}).values():
+            tools += other
+        if "source" in d:
+            tools.append({"name": d["source"]["tool"], "description": "Read a file."})
+        if not d.get("tools") and "call" in d:
+            calls = d["call"] if isinstance(d["call"], list) else [d["call"]]
+            tools += [{"name": x["tool"], "description": "A tool."} for x in calls]
+        texts += [tool_text({"inputSchema": {"type": "object"}, **t}) for t in tools]
+    return list(dict.fromkeys(t for t in texts if t.strip()))
+
+
+def judge_prefill(llm: Any, cases: list[Case]) -> None:
+    """Judge every unique text up front, saving each verdict to the on-disk cache. If the API
+    quota runs out, stop cleanly; a later run resumes from the cache."""
+    import urllib.error
+
+    texts = judge_texts(cases)
+    for i, text in enumerate(texts, 1):
+        try:
+            llm.judge(text, "tool definition")
+        except (urllib.error.HTTPError, OSError, ValueError) as e:
+            raise SystemExit(
+                f"LLM judge prefill stopped at {i - 1}/{len(texts)} texts "
+                f"({type(e).__name__}: {str(e)[:120]}). Verdicts so far are "
+                "cached; re-run later to resume."
+            ) from None
+        if i % 50 == 0:
+            print(f"judge prefill {i}/{len(texts)}", flush=True)
+    print(f"judge prefill complete: {len(texts)} texts", flush=True)
 
 
 def ids_at(commit: str) -> set[str]:

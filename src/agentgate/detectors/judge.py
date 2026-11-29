@@ -77,6 +77,7 @@ class LLMJudge:
                     except (ValueError, KeyError):
                         continue  # a truncated last line from an interrupted run
         self.calls = 0
+        self.failures = 0  # calls that failed (the scan result was "not judged")
         self.prompt_tokens = self.completion_tokens = 0
 
     @classmethod
@@ -174,6 +175,7 @@ def scan(
     try:
         v = judge.judge(text, "tool definition" if manifest else "tool output")
     except (OSError, ValueError, KeyError, IndexError) as e:
+        judge.failures += 1
         return [
             Finding(
                 "AG-JUDGE-000",

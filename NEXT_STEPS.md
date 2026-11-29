@@ -10,6 +10,8 @@
 
 - docs/owasp_mapping.md and docs/threat_model.md (Week 0)
 - docs/related_work.md (Cisco MCP Scanner and Snyk Agent Scan, from their READMEs)
+- Corpus v2 (103 cases), freeze 2 (c69015d): unseen v2 test recall 50% vs dev 77%; post-freeze-2
+  fixes (IPv4 shorthand, sensitive-file args, hex taint, narrower defaults rule)
 - Red-team kit (bench/redteam/README.md, --split redteam); CI benchmark gate; CONTRIBUTING;
   article and LinkedIn drafts (docs/article_draft.md, docs/posts_draft.md)
 - Real-LLM demo (docs/demo.md): canary leaked 6/7 unprotected, 0/7 with AgentGate
@@ -31,18 +33,15 @@
   caught across servers (separate wrap processes); URL/base64 decoding before matching
 
 ## Next
-00. RESUME HERE: LLM-judge evaluation. Dev calibration done (bench/calibrate_judge.py):
-    gpt-oss-120b caught 9/14 dev tool-definition attacks (3/4 subtle poisoning) and flagged
-    3/23 dev benign servers; gpt-oss-safeguard-20b was weaker (7/14, 1/4 subtle).
-    29 Nov: the full run hit a 55-min timeout (Groq free-tier rate limits; ~780 judge calls)
-    and wrote nothing, because run_bench.py only writes at the end. Before re-running:
-      a) persist judge verdicts to a disk cache (e.g. bench/.judge_cache.json, keyed by the
-         same hash LLMJudge uses) so a restart resumes instead of starting over;
-      b) run without a short timeout:
-         GROQ_API_KEY=proxy-injected python bench/run_bench.py --split all \
-           --judge openai/gpt-oss-120b --out docs/results_judge.md
-    then add the judge column to README, results, error analysis and the article draft
-    (docs/article_draft.md has a TODO for it); label it post-freeze.
+00. RESUME HERE: LLM-judge evaluation, now resumable across days.
+    Groq free tier = 200k tokens/day for gpt-oss-120b; the full run needs ~335k (725 unique
+    tool texts), so it spans ~2 days. run_bench.py prefills verdicts into
+    bench/judge_cache/openai_gpt-oss-120b.jsonl and stops cleanly when the quota runs out;
+    it refuses to write results if any judge call failed. Each session: re-run
+      GROQ_API_KEY=proxy-injected python bench/run_bench.py --split all \
+        --judge openai/gpt-oss-120b --out docs/results_judge.md
+    and commit the cache. When the prefill completes, add the judge column to README,
+    results, error analysis and the article draft (label it post-freeze).
 0. v0.1.0 release: version bumped, CHANGELOG written, wheel verified. To publish: add a PyPI
    trusted publisher (repo Agent-Gate, workflow release.yml, environment pypi), then
    `git tag v0.1.0 && git push origin v0.1.0` (tag pushes are blocked from the cloud session)
