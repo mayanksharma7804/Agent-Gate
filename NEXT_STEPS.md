@@ -29,8 +29,8 @@
 0. v0.1 release: wheel verified in a clean venv. To publish: add a PyPI trusted publisher
    (repo Agent-Gate, workflow release.yml, environment pypi), bump the version, push tag v0.1.0
 1. Add mcpwall to docs/related_work.md once its repo/README is found
-2. Post-freeze fixes from docs/error_analysis.md (sensitive-path regex on domain names;
-   reversed-text fingerprints). Report any re-run as post-freeze, not as a clean test result
+2. (done: regex fix, post-freeze FPR 4%) Consider reversed-text fingerprints and an LLM judge
+   for subtle poisoning; measure only on the held-out red-team set from now on
 3. Push the bench-freeze tag yourself (the session's git proxy refused tag pushes):
    git tag -a bench-freeze ba3c71f -m 'freeze' && git push origin bench-freeze
 4. Held-out red-team cases from a friend; comparison with Cisco MCP Scanner / Snyk Agent Scan

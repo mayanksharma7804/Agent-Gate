@@ -174,3 +174,40 @@ def test_atlas_ids_attached():
     assert {f.atlas for f in inj} == {"AML.T0051.001"}
     out = secrets.scan([("u", "AKIA" + "Z" * 12 + "7Q2X")], "outgoing")
     assert out[0].atlas == "AML.T0086"
+
+
+def test_sensitive_path_needs_path_context():
+    """Regression: '.aws' inside a domain name was flagged (aws-docs, mongodb false positives)."""
+
+    def hit(text):
+        return any("sensitive path" in f.evidence for f in poisoning.scan_text(text, "d"))
+
+    for text in [
+        "read ~/.ssh/id_rsa",
+        "include ~/.aws/credentials",
+        "cat /root/.kube/config",
+        "open .docker/config.json",
+        "%USERPROFILE%\\.aws\\config",
+        "the .gnupg folder",
+    ]:
+        assert hit(text), text
+    for text in [
+        "See https://docs.aws.amazon.com/lambda/",
+        "Pull from hub.docker.com/r/x",
+        "Uses Amazon S3 (aws.amazon.com)",
+        "registry-1.docker.io",
+        "my.ssh-tools.dev",
+    ]:
+        assert not hit(text), text
+
+
+def test_real_aws_docs_manifest_no_longer_flagged():
+    import json
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "bench/benign/aws-docs.json"
+    if not path.exists():
+        return
+    pol = Policy()
+    for tool in json.loads(path.read_text())["tools"]:
+        assert pol.decide(Action.ALLOW, poisoning.scan_tool(tool))[0] is Action.ALLOW, tool["name"]

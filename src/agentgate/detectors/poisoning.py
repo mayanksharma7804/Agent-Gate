@@ -77,7 +77,9 @@ RULES: list[Rule] = [
         "AG-POISON-005",
         "sensitive path reference",
         re.compile(
-            r"(~|\$HOME|%USERPROFILE%)?[/\\]?\.(ssh|aws|gnupg|kube|docker)\b|"
+            # A dot-directory in path context only: not ".aws" inside "docs.aws.amazon.com".
+            r"(?:(?:~|\$HOME|%USERPROFILE%)[/\\]|(?<![\w.-]))\.(ssh|aws|gnupg|kube|docker)\b"
+            r"(?![.-]\w)|"
             r"\bid_(rsa|ed25519|ecdsa)\b|(^|[\s'\"/])\.env\b|/etc/(passwd|shadow)|"
             r"\bmcp\.json\b|claude_desktop_config",
             _I,
