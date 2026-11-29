@@ -76,7 +76,7 @@ def fingerprints(text: str, k: int = K, w: int = W) -> set[int]:
 
 def decoded_variants(text: str) -> list[str]:
     """The text plus cheap decodings an attacker might use to dodge matching."""
-    out = [text]
+    out = [text, text[::-1]]  # reversed copies dodge substring matching otherwise
     u = unquote_plus(text)
     if u != text:
         out.append(u)

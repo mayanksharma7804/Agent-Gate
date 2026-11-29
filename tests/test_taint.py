@@ -150,3 +150,8 @@ def test_paraphrased_leak_caught_by_identifiers(store):
     )
     assert fs and fs[0].id == "AG-TAINT-002" and fs[0].severity.value == "medium"
     assert not store.check("chat", "send_message", [("text", "Using python3.11 and utf-8.")])
+
+
+def test_reversed_flow_detected(store):
+    store.add_source("filesystem", "read_file", "notes", [KEY])
+    assert store.check("w", "f", [("a", KEY[::-1])])
