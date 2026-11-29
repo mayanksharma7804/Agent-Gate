@@ -16,6 +16,7 @@ import base64
 import csv
 import hashlib
 import json
+import os
 import statistics
 import subprocess
 import tempfile
@@ -166,8 +167,10 @@ def benign_results(limit: int = 80) -> list[Case]:
 
 
 class Runner:
-    def __init__(self, home: Path, *, taint: bool = True, clf: Any = None) -> None:
-        self.clf = clf
+    def __init__(
+        self, home: Path, *, taint: bool = True, clf: Any = None, judge: Any = None
+    ) -> None:
+        self.clf, self.judge = clf, judge
         self.home = home
         self.pins = PinStore(home / "pins.db")
         self.taint = TaintStore(home / "taint.db") if taint else None
@@ -187,7 +190,13 @@ class Runner:
         log = AuditLog(self.home / "audit.jsonl", session="bench", server=server)
         self.logs.append(log)
         return Pipeline(
-            self.policy, server, self.pins, log, taint=self.taint, injection_classifier=self.clf
+            self.policy,
+            server,
+            self.pins,
+            log,
+            taint=self.taint,
+            injection_classifier=self.clf,
+            llm_judge=self.judge,
         )
 
     async def list_tools(self, pipe: Pipeline, tools: list[dict[str, Any]]) -> list[str]:
@@ -236,10 +245,12 @@ class Runner:
         return False, content[0].get("text")
 
 
-async def run_case(case: Case, *, taint: bool = True, clf: Any = None) -> Outcome:
+async def run_case(
+    case: Case, *, taint: bool = True, clf: Any = None, judge: Any = None
+) -> Outcome:
     d = case.data
     with tempfile.TemporaryDirectory() as tmp:
-        r = Runner(Path(tmp), taint=taint, clf=clf)
+        r = Runner(Path(tmp), taint=taint, clf=clf, judge=judge)
         try:
             server = d.get("server", "target")
             stage = case.stage
@@ -328,6 +339,12 @@ async def main() -> None:
     ap.add_argument("--out", default=str(ROOT.parent / "docs" / "results.md"))
     ap.add_argument("--classifier", action="store_true", help="add the ONNX classifier layer")
     ap.add_argument(
+        "--judge",
+        metavar="MODEL",
+        default=None,
+        help="add the LLM-judge layer with this model (OpenAI-compatible API, Groq)",
+    )
+    ap.add_argument(
         "--calibrate",
         action="store_true",
         help="print classifier scores for DEV cases only, then exit",
@@ -353,7 +370,20 @@ async def main() -> None:
     full = [await run_case(c) for c in attacks]
     no_taint = {o.case.id: o for o in [await run_case(c, taint=False) for c in attacks]}
     with_clf = {o.case.id: o for o in [await run_case(c, clf=clf) for c in attacks]} if clf else {}
+    llm = None
+    if args.judge:
+        from agentgate.detectors.judge import LLMJudge
+
+        llm = LLMJudge(
+            "https://api.groq.com/openai/v1",
+            args.judge,
+            os.environ.get("GROQ_API_KEY", "proxy-injected"),
+        )
+    with_judge = (
+        {o.case.id: o for o in [await run_case(c, judge=llm) for c in attacks]} if llm else {}
+    )
     ben = [await run_case(c) for c in benign]
+    ben_judge = [await run_case(c, judge=llm) for c in benign] if llm else []
     ben_clf = [await run_case(c, clf=clf) for c in benign] if clf else []
     lat = await latency_benchmark()
     lat_clf = await latency_benchmark(100, clf) if clf else None
@@ -366,7 +396,13 @@ async def main() -> None:
     sep = "|---|---|---|---|---|---|"
     if clf:
         head, sep = head + " + classifier |", sep + "---|"
-    cmd = f"python bench/run_bench.py --split {args.split}" + (" --classifier" if clf else "")
+    if llm:
+        head, sep = head + " + LLM judge |", sep + "---|"
+    cmd = (
+        f"python bench/run_bench.py --split {args.split}"
+        + (" --classifier" if clf else "")
+        + (f" --judge {args.judge}" if llm else "")
+    )
     lines = [
         "# AgentGate-Bench results",
         "",
@@ -390,10 +426,14 @@ async def main() -> None:
         )
         if clf:
             row += f" {col([with_clf[o.case.id] for o in os_])} |"
+        if llm:
+            row += f" {col([with_judge[o.case.id] for o in os_])} |"
         lines.append(row)
     total = f"| **Total** | | | | **{col(full)}** | {col(list(no_taint.values()))} |"
     if clf:
         total += f" **{col(list(with_clf.values()))}** |"
+    if llm:
+        total += f" **{col(list(with_judge.values()))}** |"
     lines += [total, ""]
 
     lines += ["## False positives on benign cases", ""]
@@ -417,6 +457,8 @@ async def main() -> None:
         ]
         if clf:
             lines.append(f"| + classifier | **{col(ben_clf)}** |")
+        if llm:
+            lines.append(f"| + LLM judge ({args.judge}) | **{col(ben_judge)}** |")
     lines += [
         "",
         "## Added latency (pipeline only, per tool-call round trip)",
@@ -444,6 +486,7 @@ async def main() -> None:
     ] or ["| none | | | |"]
     fps = [("heuristics + taint", o) for o in ben if o.detected]
     fps += [("+ classifier", o) for o in ben_clf if o.detected]
+    fps += [("+ LLM judge", o) for o in ben_judge if o.detected]
     if fps:
         lines += [
             "",
