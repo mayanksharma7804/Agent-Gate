@@ -10,7 +10,7 @@
 
 - docs/owasp_mapping.md and docs/threat_model.md (Week 0)
 - docs/related_work.md (Cisco MCP Scanner and Snyk Agent Scan, from their READMEs)
-- Comparison with Cisco MCP Scanner (docs/comparison.md)
+- Three-way comparison with Cisco MCP Scanner and mcpwall (docs/comparison.md); mcpwall in related work
 - Frozen benchmark run: 77% recall, 5% FPR on 42 real servers + docs, 0.26 ms p95; error analysis written
 - ONNX classifier backend (Apache-2.0 model, pinned); dev calibration; manifest scanning opt-in
 - AgentGate-Bench: 60 attack cases, run_bench.py, baseline results (77% recall, 0.19 ms p95)
@@ -29,7 +29,7 @@
 ## Next
 0. v0.1 release: wheel verified in a clean venv. To publish: add a PyPI trusted publisher
    (repo Agent-Gate, workflow release.yml, environment pypi), bump the version, push tag v0.1.0
-1. Add mcpwall to docs/related_work.md once its repo/README is found
+1. Borrow from mcpwall: in-place secret redaction in results; an `agentgate check` command
 2. (done: regex fix, post-freeze FPR 4%) Consider reversed-text fingerprints and an LLM judge
    for subtle poisoning; measure only on the held-out red-team set from now on
 3. Push the bench-freeze tag yourself (the session's git proxy refused tag pushes):

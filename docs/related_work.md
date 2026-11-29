@@ -24,11 +24,33 @@ Compiled on 28 Nov 2026 from each project's own README, and only from what the R
 | Package / binary scanning | Yes (PyPI/npm in a sandbox, VirusTotal, pip-audit) | Skills: suspicious downloads, malicious code | No |
 | SIEM / log export | Not mentioned (file / raw JSON output) | Not mentioned (JSON output; background mode reports to Snyk Evo) | JSONL audit events now; Splunk HEC + Sigma planned |
 
-**mcpwall** isn't in the table yet: its PyPI and npm pages couldn't be read from the build environment, and no repository link was found. Add it once its README has been read.
+## mcpwall (added 29 Nov 2026, from its npm README, v0.3.1)
+
+[behrensd/mcpwall](https://github.com/behrensd/mcpwall), Apache-2.0, Node.js. "iptables for MCP":
+a deterministic **runtime stdio proxy**, the closest project to AgentGate.
+
+| | mcpwall (README) | AgentGate |
+|---|---|---|
+| Inline enforcement on tool calls | Yes (YAML rules, first match wins) | Yes (YAML policy, strictest wins) |
+| Transports | stdio | stdio + Streamable HTTP |
+| Sensitive paths, dangerous commands, pipe-to-shell | Yes | Yes |
+| Secret scanning | Yes (regex + entropy), **in-place redaction** in responses | Yes (regex + entropy + Aadhaar/PAN), flag only, no redaction yet |
+| Prompt-injection patterns in responses | Yes (block or log) | Yes (flag and annotate) |
+| Tool-definition pinning / rug pull | Not mentioned | Yes |
+| Poisoned tool descriptions at `tools/list` | Not mentioned | Yes |
+| Tool shadowing | Not mentioned | Yes |
+| Cross-call data flow (taint) | Not mentioned | Yes |
+| SIEM rules / dashboard | Not mentioned (JSONL audit log) | Sigma + Splunk pack |
+| Rule testing CLI | `mcpwall check` | Not yet |
+| On response-parsing errors | Fails **open** (forwards raw response) | Fails closed |
+
+On the benchmark's tool-call cases, mcpwall's default rules caught 9/21 vs AgentGate 19/21
+(see [comparison.md](comparison.md)). Ideas worth borrowing: in-place redaction and a `check`
+command.
 
 ## What this means for AgentGate's positioning
 
-- **Both established tools are scanners.** They inspect what a server *declares* (and, for Cisco, its code and packages) before or outside use. AgentGate sits **inline at runtime**, so it can block a specific call, catch a definition that changes *after* a scan, and see what tools actually return. This is the main difference, and the README should lead with it.
+- **Cisco and Snyk are scanners; mcpwall is the closest runtime proxy.** They inspect what a server *declares* (and, for Cisco, its code and packages) before or outside use. AgentGate sits **inline at runtime**, so it can block a specific call, catch a definition that changes *after* a scan, and see what tools actually return. This is the main difference, and the README should lead with it.
 - **Shadowing is not unique.** Snyk lists tool shadowing as a detected risk. Don't claim it as a differentiator.
 - **"Toxic flows" overlaps with the lethal-trifecta idea.** Snyk names "Toxic Flows" without defining it in the README. AgentGate's distinct claim is narrower and testable: it *observes the actual data* from a sensitive tool's result reappearing in an outbound call's arguments, at runtime. Phrase it that way, and benchmark it.
 - **Cisco is broader on supply chain** (package sandboxing, VirusTotal, CVEs). AgentGate doesn't try to compete there; the threat model lists it as not covered.

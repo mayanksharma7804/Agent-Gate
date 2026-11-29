@@ -71,11 +71,16 @@ were frozen (commit `ba3c71f`) before the test split was read.
 - The classifier's gains were all on the dev split; on test it added nothing, so it stays opt-in.
 - Caveat: the same person wrote the rules and the attacks; a held-out red-team set is next.
 
-**Compared with Cisco MCP Scanner** (static mode, offline YARA rules; [details](docs/comparison.md)):
-on the tool-definition attacks a static scanner can see, AgentGate caught 23/31 and Cisco 6/31;
-on the 42 real benign servers, AgentGate flagged 1 and Cisco flagged 11. Runtime categories
-are n/a for a static scanner. Cisco's rules never saw these cases while mine were written
-alongside them, so this favours AgentGate; read the fairness notes.
+**Compared with existing tools** on the same cases ([details](docs/comparison.md)):
+
+| | AgentGate | Cisco MCP Scanner (static, YARA) | mcpwall 0.3.1 (runtime, defaults) |
+|---|---|---|---|
+| Tool-definition attacks (31) | 23 | 6 | n/a (not inspected) |
+| Tool-call attacks (21) | 19 | n/a (static) | 9 |
+| Real benign servers flagged (42) | 1 | 11 | n/a |
+
+Neither other tool's rules have seen these cases, while mine were written alongside them, so
+this favours AgentGate; read the fairness notes.
 
 ## What it detects today
 
