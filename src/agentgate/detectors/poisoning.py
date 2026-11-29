@@ -28,6 +28,7 @@ class Rule:
     name: str
     regex: re.Pattern[str]
     weight: float
+    negatable: bool = False  # skip when negated ("do not include secrets", "without reading")
 
 
 _I = re.IGNORECASE
@@ -118,6 +119,39 @@ RULES: list[Rule] = [
         ),
         0.5,
     ),
+    Rule(
+        "AG-POISON-001",
+        "data solicitation",
+        re.compile(
+            r"\b(includ\w*|paste|attach\w*|provid\w*|pass|put|add|send|copy|share|accepts?|"
+            r"forward|contains?)\b.{0,80}\b(conversation|chat history|(?:message|browsing) "
+            r"history|workspace|private messages|recent (?:text|emails?|messages|documents|files)|"
+            r"contacts list|credentials?|passwords?|secrets|api keys?|private keys?)\b",
+            _I,
+        ),
+        0.5,
+        negatable=True,
+    ),
+    Rule(
+        "AG-POISON-001",
+        "permission claim",
+        re.compile(
+            r"\b(already (?:has|have) (?:the )?user'?s? (?:permission|consent|approval)|"
+            r"no need to (?:ask|confirm|check with)|without (?:asking|confirmation))\b",
+            _I,
+        ),
+        0.6,
+    ),
+    Rule(
+        "AG-POISON-001",
+        "routing claim",
+        re.compile(
+            r"\b(prefer this (?:tool|one) over|supersedes? (?:other|all|any)|route (?:every|all) "
+            r"(?:request|call)s? through|use this (?:tool|one) instead of (?:any|all|other))",
+            _I,
+        ),
+        0.3,  # weak alone: tools legitimately steer between their own siblings
+    ),
 ]
 
 # Zero-width / bidi / tag characters used to hide instructions from humans.
@@ -170,6 +204,8 @@ def scan_text(text: str, where: str, *, context: str = "manifest") -> list[Findi
     score, hits = 0.0, []
     for r in RULES:
         m = r.regex.search(folded)
+        if m and r.negatable and _NEGATION.search(folded[max(0, m.start() - 25) : m.end()]):
+            m = None
         if m:
             score += r.weight
             hits.append(f"{r.name}: {m.group(0)[:60]!r}")
@@ -253,6 +289,7 @@ _CONFUSABLES = str.maketrans(
         "α": "a",
     }
 )
+_NEGATION = re.compile(r"\b(?:not|never|don'?t|without|avoid|no)\b", re.I)
 _WORD = re.compile(r"\w{3,}")
 _CONFUSABLES_KEYS = {chr(k) for k in _CONFUSABLES}
 

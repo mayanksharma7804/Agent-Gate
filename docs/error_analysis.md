@@ -89,6 +89,15 @@ sensitive-file check on every argument (AG-ARGS-005: `authorized_keys`, `~/.ssh/
 defaults, home-folder defaults and URL defaults on destination parameters only. Their effect on
 unseen attacks can only be measured on the next fresh set (the red-team cases).
 
+Also after freeze 2, tuned on dev only: three intent heuristics for subtle poisoning (data
+solicitation, permission claims, routing claims), with negation handling ("do not include
+secrets", "without reading its content" no longer fire) and routing claims weighted as weak
+evidence (tools legitimately steer between their own siblings, e.g. Chrome DevTools'
+`fill_form`). Dev: recall 77% → 85%, subtle poisoning 25% → 75%, false positives unchanged at
+3.4%. A first version without negation handling hit 100% on dev subtle poisoning but raised
+dev false positives to 8.6% (it flagged the official filesystem server's `copy_file`); that
+version was rejected.
+
 ## Takeaways for interviews
 
 1. Heuristics are fast (0.26 ms) and precise on obvious attacks, but blind to polite intent.
