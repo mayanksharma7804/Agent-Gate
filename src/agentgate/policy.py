@@ -63,12 +63,21 @@ def _default_severity_actions() -> dict[Severity, Action]:
     }
 
 
+class ClassifierPolicy(_Strict):
+    enabled: bool = False
+    model: str = "protectai/deberta-v3-base-prompt-injection-v2"  # verify licence before release
+    injection_label: str = "INJECTION"
+    threshold: float = 0.9  # calibrate on the benchmark dev split only, then freeze
+    scan_results: bool = True
+
+
 class Policy(_Strict):
     version: int = 1
     defaults: Defaults = Field(default_factory=Defaults)
     severity_actions: dict[Severity, Action] = Field(default_factory=_default_severity_actions)
     servers: dict[str, ServerPolicy] = Field(default_factory=dict)
     egress: EgressPolicy = Field(default_factory=EgressPolicy)
+    classifier: ClassifierPolicy = Field(default_factory=ClassifierPolicy)
 
     # ---- lookups -------------------------------------------------------------------------
 

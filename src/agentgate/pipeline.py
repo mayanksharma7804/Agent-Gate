@@ -14,7 +14,14 @@ from typing import Any
 
 from agentgate.approvals import Approver, DenyApprover
 from agentgate.audit import AuditLog
-from agentgate.detectors import args_policy, manifest_guard, poisoning, posture, secrets
+from agentgate.detectors import (
+    args_policy,
+    classifier,
+    manifest_guard,
+    poisoning,
+    posture,
+    secrets,
+)
 from agentgate.detectors.taint import TaintStore
 from agentgate.findings import Action, Finding, Severity
 from agentgate.policy import Policy
@@ -47,9 +54,11 @@ class Pipeline:
         audit: AuditLog,
         approver: Approver | None = None,
         taint: TaintStore | None = None,
+        injection_classifier: classifier.InjectionClassifier | None = None,
     ) -> None:
         self.policy, self.server, self.pins, self.audit = policy, server, pins, audit
         self.taint = taint
+        self.classifier = injection_classifier
         self.approver = approver or DenyApprover()
         self.pending: dict[Any, tuple[str, dict[str, Any]]] = {}  # request id -> (method, params)
         self.blocked_tools: set[str] = set()
@@ -259,6 +268,16 @@ class Pipeline:
             name = str(tool.get("name", ""))
             fs = self._guard("poisoning", poisoning.scan_tool, tool)
             fs += self._guard("manifest_guard", manifest_guard.shadowing, name, tool, others)
+            if self.classifier is not None:
+                fs += self._guard(
+                    "classifier",
+                    classifier.scan,
+                    self.classifier,
+                    classifier.tool_text(tool),
+                    f"{name} definition",
+                    context="manifest",
+                    threshold=self.policy.classifier.threshold,
+                )
             per_tool[name] = fs
             if self.policy.decide(Action.ALLOW, fs)[0] is not Action.ALLOW:
                 blocking.add(name)
@@ -334,6 +353,16 @@ class Pipeline:
                 f"{label} result[{i}]",
                 context="result",
             )
+            if self.classifier is not None and self.policy.classifier.scan_results:
+                findings += self._guard(
+                    "classifier",
+                    classifier.scan,
+                    self.classifier,
+                    text,
+                    f"{label} result[{i}]",
+                    context="result",
+                    threshold=self.policy.classifier.threshold,
+                )
         findings += self._guard(
             "secrets", secrets.scan, [(f"result[{i}]", t) for i, t in enumerate(texts)], "incoming"
         )

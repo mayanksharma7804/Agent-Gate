@@ -29,6 +29,10 @@ http = [
   "httpx>=0.27",
   "uvicorn>=0.29",
 ]
+ml = [
+  "transformers>=4.40",
+  "torch>=2.2",
+]
 dev = [
   "agentgate-mcp[http]",
   "mcp>=2.0",

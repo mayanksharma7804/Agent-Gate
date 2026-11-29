@@ -17,10 +17,11 @@ from rich.table import Table
 from agentgate import __version__
 from agentgate.approvals import make_approver
 from agentgate.audit import AuditLog
+from agentgate.detectors.classifier import HFClassifier
 from agentgate.detectors.manifest_guard import PinStore
 from agentgate.detectors.taint import TaintStore
 from agentgate.pipeline import Pipeline
-from agentgate.policy import load_policy
+from agentgate.policy import Policy, load_policy
 from agentgate.sinks import HecSink
 
 app = typer.Typer(
@@ -30,6 +31,11 @@ app = typer.Typer(
 )
 # stdout belongs to the MCP protocol in `wrap`; human output goes to stderr.
 err = Console(stderr=True)
+
+
+def make_classifier(pol: Policy) -> HFClassifier | None:
+    c = pol.classifier
+    return HFClassifier(c.model, c.injection_label) if c.enabled else None
 
 
 def home() -> Path:
@@ -71,7 +77,9 @@ def wrap(
     )
     store = PinStore(pins_path())
     taint = TaintStore(home() / "taint.db")
-    pipe = Pipeline(pol, server, store, log, make_approver(pol.defaults.approvals), taint)
+    pipe = Pipeline(
+        pol, server, store, log, make_approver(pol.defaults.approvals), taint, make_classifier(pol)
+    )
     try:
         code = asyncio.run(run_stdio_proxy(command, pipe))
     finally:
@@ -224,6 +232,7 @@ def serve(
     taint = TaintStore(home() / "taint.db")
     approver = make_approver(pol.defaults.approvals)
     hec = HecSink.from_env()
+    clf = make_classifier(pol)
 
     def make_pipeline(session: str) -> Pipeline:
         log = AuditLog(
@@ -233,7 +242,7 @@ def serve(
             client=client,
             extra_sinks=[hec] if hec else None,
         )
-        return Pipeline(pol, server, store, log, approver, taint)
+        return Pipeline(pol, server, store, log, approver, taint, clf)
 
     gw = HttpGateway(upstream, make_pipeline)
     err.print(f"AgentGate: http://{host}:{port}/  ->  {upstream}  (server={server})")

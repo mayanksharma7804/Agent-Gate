@@ -73,7 +73,8 @@ Tools that are flagged, or that changed since approval, are **removed from `tool
 - [x] YAML policy engine (allow / deny / ask), manifest pinning, poisoning heuristics, args policy, secrets/PII
 - [x] Taint tracker: cross-server source→sink flows (winnowed fingerprints, exact secrets, URL/base64 decoding)
 - [x] Lethal-trifecta posture warning (once per session, across all wrapped servers)
-- [ ] Prompt-injection classifier layer and optional LLM judge
+- [x] Prompt-injection classifier layer (pluggable, off by default; `pip install ".[ml]"`)
+- [ ] Optional LLM judge layer
 - [x] Streamable HTTP reverse proxy (`agentgate serve`): JSON and SSE responses, per-session pipelines
 - [x] `agentgate scan-config` with SARIF output (secrets, unpinned packages, broad roots, plain HTTP, unwrapped servers)
 - [ ] Splunk HEC sink, Sigma rules, dashboard, docker-compose lab

@@ -41,3 +41,12 @@ servers:
 egress:
   allow_domains: []          # e.g. ["api.github.com", "*.googleapis.com"]; empty = not enforced
   block_private_ips: true    # SSRF: loopback, RFC1918, link-local (169.254.169.254), etc.
+
+# D2 layer 2: prompt-injection classifier (needs: pip install "agentgate-mcp[ml]").
+# Off by default. Calibrate the threshold on the benchmark dev split only, then freeze it.
+classifier:
+  enabled: false
+  model: protectai/deberta-v3-base-prompt-injection-v2   # check the licence before release
+  injection_label: INJECTION
+  threshold: 0.9
+  scan_results: true

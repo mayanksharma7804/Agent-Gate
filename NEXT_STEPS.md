@@ -10,6 +10,9 @@
 
 - docs/owasp_mapping.md and docs/threat_model.md (Week 0)
 - docs/related_work.md (Cisco MCP Scanner and Snyk Agent Scan, from their READMEs)
+- Splunk HEC sink, 15 Sigma rules (incl. 2 correlations) -> SPL, dashboard, docker lab
+- MITRE ATLAS IDs on findings (verified against atlas-data 2026.11)
+- Classifier layer (pluggable; real HF model untested here: huggingface.co is blocked)
 - Streamable HTTP proxy (`agentgate serve`), e2e tested in JSON and SSE modes
 - Hypothesis fuzz tests: random bytes and malformed JSON-RPC never crash the pipeline
 - `agentgate scan-config` (D7): AG-CFG-001..005, SARIF 2.1.0 output; config paths need re-checking per client docs
@@ -20,4 +23,5 @@
 
 ## Next
 1. Add mcpwall to docs/related_work.md once its repo/README is found
-3. Splunk HEC sink + Sigma rules + dashboard + docker lab (Week 7); classifier layer; benchmark
+3. Run the Splunk lab end to end (generate_events.py + check_alerts.py)
+4. Benchmark: grow the corpus, split dev/test by family, collect 40+ benign manifests
