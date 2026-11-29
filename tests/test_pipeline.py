@@ -17,12 +17,17 @@ class YesApprover:
 
 @pytest.fixture
 def make(tmp_path):
+    opened = []
+
     def _make(server="weather", policy=None, approver=None):
         store = PinStore(tmp_path / "pins.db")
         log = AuditLog(tmp_path / "audit.jsonl", session="t", server=server)
+        opened.extend([store, log])
         return Pipeline(policy or load_policy(), server, store, log, approver)
 
-    return _make
+    yield _make
+    for obj in opened:
+        obj.close()
 
 
 def events(tmp_path):
