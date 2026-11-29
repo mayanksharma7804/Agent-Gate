@@ -67,6 +67,10 @@ agentgate check -s filesystem --input '{"jsonrpc":"2.0","id":1,"method":"tools/c
 agentgate check -s weather --manifest tools.json   # scan a tools/list result (exit 1 if blocked)
 ```
 
+To approve "ask" decisions from your phone, set `defaults.approvals: telegram` in the policy and
+export `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`; AgentGate sends Allow/Deny buttons and
+denies if nobody answers within two minutes.
+
 State lives in `~/.agentgate/` (override with `AGENTGATE_HOME`). The policy comes from `--policy`, then `AGENTGATE_POLICY`, then the bundled [`policies/default.yaml`](policies/default.yaml).
 
 ## Results (frozen run, 29 Nov 2026)

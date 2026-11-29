@@ -50,7 +50,7 @@ class Defaults(_Strict):
     on_detector_error: Action = Action.DENY  # fail closed
     first_seen_tool: Action = Action.ALLOW  # trust on first use, unless detectors object
     changed_tool: Action = Action.DENY  # rug pull: block until `agentgate approve`
-    approvals: str = "deny"  # how to resolve `ask`: "deny" | "tty"
+    approvals: str = "deny"  # how to resolve `ask`: "deny" | "tty" | "telegram"
 
 
 def _default_severity_actions() -> dict[Severity, Action]:

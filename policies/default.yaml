@@ -8,7 +8,7 @@ defaults:
   on_detector_error: deny    # fail closed if a detector crashes
   first_seen_tool: allow     # trust on first use (still blocked if detectors flag it)
   changed_tool: deny         # rug pull: changed tools stay blocked until `agentgate approve`
-  approvals: deny            # no approver configured -> "ask" behaves like "deny"
+  approvals: deny            # "deny" | "tty" | "telegram" (needs TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID)
 
 severity_actions:
   info: allow
