@@ -2,15 +2,26 @@
 
 **A runtime security gateway for AI agents using MCP.** It tracks data flow across tool calls, sends detections to your SIEM, and is measured on an open attack benchmark.
 
-> Status: **pre-alpha (v0.0.1, Week 1–2 of the plan).** The stdio proxy, policy engine, manifest pinning (rug pull), poisoning heuristics, argument policy, secrets/PII detection and JSONL audit log all work. The taint tracker, HTTP proxy, config auditor, Splunk pack and benchmark numbers are still to come. See [Roadmap](#roadmap).
+[![CI](https://github.com/mayanksharma7804/Agent-Gate/actions/workflows/ci.yml/badge.svg)](https://github.com/mayanksharma7804/Agent-Gate/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-AgentGate sits between an MCP client (Claude Desktop, VS Code, Cursor, a custom agent) and each MCP server. It inspects every JSON-RPC message, then allows it, denies it or asks a human. Every decision is written as a structured audit event.
+> Status: **v0.1.0 (pre-release).** Everything in the project plan's core is built and measured:
+> stdio and HTTP proxies, seven detectors, taint tracking, SIEM pack, benchmark. See
+> [Results](#results-frozen-run-29-nov-2026) and [Roadmap](#roadmap).
+
+AgentGate sits between an MCP client (Claude Desktop, VS Code, Cursor, a custom agent) and each
+MCP server. It inspects every JSON-RPC message, then allows it, denies it or asks a human. Every
+decision becomes a structured audit event that can go to Splunk.
 
 ```
-MCP client ──stdio──▶ agentgate wrap ──stdio──▶ real MCP server
-                         │  manifest guard · poisoning · args policy · secrets/PII · result scan
-                         ▼
-                   audit.jsonl  (→ Splunk / Wazuh, coming soon)
+MCP client ──stdio/HTTP──▶ agentgate wrap / serve ──stdio/HTTP──▶ real MCP server(s)
+                              │ manifest guard (pinning, rug pull, shadowing)
+                              │ poisoning heuristics · classifier · LLM judge (optional)
+                              │ argument policy (paths, shell, SSRF) · secrets & PII
+                              │ result scanner · taint tracker (cross-server data flow)
+                              ▼
+                  audit.jsonl ──▶ Splunk HEC ──▶ Sigma rules + dashboard
 ```
 
 ![AgentGate Splunk dashboard: denied calls, blocked exfiltration flows, findings by OWASP MCP Top 10 category, and the attack chain by session](docs/img/splunk_dashboard.png)
@@ -24,7 +35,7 @@ the attacker in **6 of 7** unprotected runs and **0 of 7** with AgentGate.
 ## Quickstart
 
 ```bash
-pip install -e ".[dev]"     # PyPI release (agentgate-mcp) comes with v0.1
+pip install -e .            # PyPI release as agentgate-mcp is coming with v0.1.0
 ```
 
 Wrap any stdio server. In your client's MCP config, replace the server command:
