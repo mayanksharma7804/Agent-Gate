@@ -67,6 +67,13 @@ agentgate check -s filesystem --input '{"jsonrpc":"2.0","id":1,"method":"tools/c
 agentgate check -s weather --manifest tools.json   # scan a tools/list result (exit 1 if blocked)
 ```
 
+**Team allowlist (policy-as-code):** `agentgate pins-export -o pins.json` writes every approved
+tool definition with its SHA-256; commit it, review changes in pull requests, and run
+`agentgate pins-import pins.json` on each machine. With `defaults.first_seen_tool: deny`, only
+reviewed definitions ever reach the model. Import re-hashes each definition and rejects a file
+whose definitions were edited without updating the hash; protecting the file itself is up to
+code review and signed commits.
+
 To approve "ask" decisions from your phone, set `defaults.approvals: telegram` in the policy and
 export `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`; AgentGate sends Allow/Deny buttons and
 denies if nobody answers within two minutes.

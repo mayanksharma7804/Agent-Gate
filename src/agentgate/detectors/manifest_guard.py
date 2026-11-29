@@ -118,6 +118,44 @@ class PinStore:
                 done.append(pin.tool)
         return done
 
+    def export(self, server: str | None = None) -> list[dict[str, Any]]:
+        """Approved definitions, for review and sharing (policy-as-code)."""
+        return [
+            {
+                "server": p.server,
+                "tool": p.tool,
+                "sha256": p.approved_hash,
+                "manifest": p.approved_manifest,
+            }
+            for p in self.all(server)
+            if p.approved_hash is not None
+        ]
+
+    def import_pins(self, entries: list[dict[str, Any]]) -> int:
+        """Load approved definitions. Each manifest is re-hashed; a mismatch is rejected."""
+        now, n = time.time(), 0
+        for e in entries:
+            manifest = e["manifest"]
+            h = tool_hash(manifest)
+            if h != e["sha256"]:
+                raise ValueError(f"hash mismatch for {e['server']}/{e['tool']}: file was edited")
+            old = self.get(e["server"], e["tool"])
+            self.upsert(
+                Pin(
+                    e["server"],
+                    e["tool"],
+                    PinStatus.APPROVED,
+                    h,
+                    canonical(manifest),
+                    None,
+                    None,
+                    old.first_seen if old else now,
+                    now,
+                )
+            )
+            n += 1
+        return n
+
     def forget(self, server: str) -> int:
         cur = self.db.execute("DELETE FROM pins WHERE server=?", (server,))
         self.db.commit()

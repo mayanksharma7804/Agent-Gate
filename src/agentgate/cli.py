@@ -325,3 +325,35 @@ def check(
     for f in findings:
         out.print(f"  {f.id} {f.severity.value}: {f.evidence[:200]}", markup=False)
     raise typer.Exit(0 if decision is Action.ALLOW else 1)
+
+
+@app.command("pins-export")
+def pins_export(
+    server: Annotated[str | None, typer.Argument()] = None,
+    output: Annotated[Path | None, typer.Option("--output", "-o")] = None,
+) -> None:
+    """Export approved tool definitions (with SHA-256) as JSON, e.g. to review in git."""
+    data = json.dumps(
+        {"version": 1, "pins": PinStore(pins_path()).export(server)},
+        indent=2,
+        ensure_ascii=False,
+        sort_keys=True,
+    )
+    if output:
+        output.write_text(data + "\n", encoding="utf-8")
+        err.print(f"Wrote {output}")
+    else:
+        typer.echo(data)
+
+
+@app.command("pins-import")
+def pins_import(path: Path) -> None:
+    """Import approved tool definitions. Combined with `defaults.first_seen_tool: deny`, only
+    tools in the file are ever shown to the model (an allowlist)."""
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        n = PinStore(pins_path()).import_pins(doc["pins"])
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        err.print(f"import failed: {e}", markup=False)
+        raise typer.Exit(1) from None
+    err.print(f"Imported {n} approved tool definition(s)")
