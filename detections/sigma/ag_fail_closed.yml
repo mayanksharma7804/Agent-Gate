@@ -1,0 +1,18 @@
+title: AgentGate - Detector Error, Failed Closed
+id: 854ba648-eebd-4e9c-9d98-110e20b7d692
+status: experimental
+description: "A detector or the pipeline raised an error and AgentGate denied the message. Could be a bug or an evasion attempt with malformed input."
+author: Mayank Sharma
+date: 2026-11-29
+logsource:
+  product: agentgate
+  service: audit
+detection:
+  selection_finding:
+      finding_ids: AG-ERR-001
+  selection_event:
+      event: internal_error
+  condition: 1 of selection_*
+falsepositives:
+  - AgentGate bugs
+level: medium

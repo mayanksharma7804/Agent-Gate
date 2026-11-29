@@ -1,0 +1,18 @@
+title: AgentGate - Burst of Denied Tool Calls in One Session
+id: 7c3c77c0-c4e0-4f0b-a48c-0e280371a203
+status: experimental
+description: "Five or more denied tool calls within five minutes in one session; an agent may be being steered by injected instructions."
+author: Mayank Sharma
+date: 2026-11-29
+correlation:
+  type: event_count
+  rules:
+    - agentgate_tool_call_denied
+  group-by:
+    - session
+  timespan: 5m
+  condition:
+    gte: 5
+falsepositives:
+  - Overly strict policy during initial setup
+level: high

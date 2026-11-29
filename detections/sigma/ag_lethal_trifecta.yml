@@ -1,0 +1,19 @@
+title: AgentGate - Lethal Trifecta Posture
+id: f7fc085c-9988-4c0d-98b5-b2cfd3de573f
+status: experimental
+description: "The connected MCP tools can read private data, ingest untrusted content and send data out."
+author: Mayank Sharma
+date: 2026-11-29
+tags:
+  - owasp-mcp.mcp02
+logsource:
+  product: agentgate
+  service: audit
+detection:
+  selection:
+      event: posture
+      finding_ids: AG-POSTURE-001
+  condition: selection
+falsepositives:
+  - Expected for power-user setups; review once and tune
+level: medium

@@ -1,0 +1,19 @@
+title: AgentGate - Sensitive Data Flow Into Outbound Tool Call
+id: 8ae140ae-b45c-45d0-9120-0f962198ff43
+status: experimental
+description: "Data returned by a sensitive tool reappeared in a later tool call's arguments (taint tracker)."
+author: Mayank Sharma
+date: 2026-11-29
+tags:
+  - owasp-mcp.mcp10
+logsource:
+  product: agentgate
+  service: audit
+detection:
+  selection:
+      event: tool_call
+      finding_ids: AG-TAINT-001
+  condition: selection
+falsepositives:
+  - Copying file content into a write or edit tool on the same server
+level: critical

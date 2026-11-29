@@ -1,0 +1,15 @@
+name: AgentGate audit events in Splunk
+priority: 20
+transformations:
+  - id: agentgate_sourcetype
+    type: add_condition
+    conditions:
+      sourcetype: "agentgate:audit"
+    rule_conditions:
+      - type: logsource
+        product: agentgate
+  - id: agentgate_multivalue_fields
+    type: field_name_mapping
+    mapping:
+      finding_ids: "finding_ids{}"
+      owasp: "owasp{}"

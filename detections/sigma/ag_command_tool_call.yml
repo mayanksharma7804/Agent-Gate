@@ -1,0 +1,25 @@
+title: AgentGate - Command Execution Tool Called
+name: agentgate_command_tool_call
+id: faae3941-f90e-41ff-8de3-cde09f531029
+status: experimental
+description: "Base rule for correlation: a shell or command execution tool was called."
+author: Mayank Sharma
+date: 2026-11-29
+tags:
+  - owasp-mcp.mcp05
+logsource:
+  product: agentgate
+  service: audit
+detection:
+  selection:
+      event: tool_call
+      tool|contains:
+          - shell
+          - exec
+          - command
+          - terminal
+          - bash
+  condition: selection
+falsepositives:
+  - Normal developer use of a shell tool
+level: low

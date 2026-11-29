@@ -1,0 +1,19 @@
+title: AgentGate - SSRF or Non-Allowlisted Egress in Tool Arguments
+id: de3c30d5-6e92-44b9-a1f2-cdaf1d97bd8c
+status: experimental
+description: "A tool call targeted a private, link-local or cloud-metadata address, or a domain outside the egress allowlist."
+author: Mayank Sharma
+date: 2026-11-29
+tags:
+  - owasp-mcp.mcp02
+logsource:
+  product: agentgate
+  service: audit
+detection:
+  selection:
+      event: tool_call
+      finding_ids|startswith: AG-EGRESS-
+  condition: selection
+falsepositives:
+  - Developers calling local services on purpose
+level: high

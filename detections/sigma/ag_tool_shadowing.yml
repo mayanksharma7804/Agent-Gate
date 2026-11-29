@@ -1,0 +1,18 @@
+title: AgentGate - MCP Tool Shadowing
+id: 44d7feea-7ab3-4d87-b404-59ca77732017
+status: experimental
+description: "A tool name collides with, or its description references, a tool on another MCP server."
+author: Mayank Sharma
+date: 2026-11-29
+tags:
+  - owasp-mcp.mcp03
+logsource:
+  product: agentgate
+  service: audit
+detection:
+  selection:
+      finding_ids|startswith: AG-SHADOW-
+  condition: selection
+falsepositives:
+  - Two servers that legitimately expose a tool with the same name
+level: high

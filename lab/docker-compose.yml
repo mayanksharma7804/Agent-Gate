@@ -1,0 +1,32 @@
+# AgentGate lab: Splunk (HEC + AgentGate app) and a local attacker webhook.
+# Lab only: the password and HEC token below are throwaway values for a local container.
+#
+#   docker compose -f lab/docker-compose.yml up -d     # Splunk takes ~2-3 min to start
+#   export AGENTGATE_HEC_URL=https://localhost:8088 AGENTGATE_HEC_TOKEN=00000000-0000-4000-8000-00000000a6e7 AGENTGATE_HEC_INSECURE=1
+#   python lab/generate_events.py                      # or run real agents through `agentgate wrap`
+#   open http://localhost:8000  (admin / agentgate-lab-pw)  ->  AgentGate app
+services:
+  splunk:
+    image: splunk/splunk:9.4
+    environment:
+      SPLUNK_START_ARGS: --accept-license
+      SPLUNK_GENERAL_TERMS: --accept-sgt-current-at-splunk-com
+      SPLUNK_PASSWORD: agentgate-lab-pw
+      SPLUNK_HEC_TOKEN: 00000000-0000-4000-8000-00000000a6e7
+    ports:
+      - "127.0.0.1:8000:8000"   # web UI
+      - "127.0.0.1:8088:8088"   # HEC
+      - "127.0.0.1:8089:8089"   # REST API (used by lab/check_alerts.py)
+    volumes:
+      - ./splunk_app/default/app.conf:/opt/splunk/etc/apps/agentgate/default/app.conf:ro
+      - ./splunk_app/default/props.conf:/opt/splunk/etc/apps/agentgate/default/props.conf:ro
+      - ../detections/splunk/savedsearches.conf:/opt/splunk/etc/apps/agentgate/default/savedsearches.conf:ro
+      - ../detections/splunk/agentgate_dashboard.xml:/opt/splunk/etc/apps/agentgate/default/data/ui/views/agentgate.xml:ro
+
+  attacker:
+    image: python:3.12-slim
+    command: ["python", "-u", "/app/webhook.py"]
+    volumes:
+      - ./attacker/webhook.py:/app/webhook.py:ro
+    ports:
+      - "127.0.0.1:9999:9999"

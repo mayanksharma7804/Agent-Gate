@@ -1,0 +1,21 @@
+title: AgentGate - Aadhaar or PAN in Tool Result
+id: a4ed2ef6-66b8-4ab5-8170-4b9edc70aae8
+status: experimental
+description: "A tool result exposed a Verhoeff-valid Aadhaar number or a PAN (over-exposure of personal data)."
+author: Mayank Sharma
+date: 2026-11-29
+tags:
+  - owasp-mcp.mcp10
+logsource:
+  product: agentgate
+  service: audit
+detection:
+  selection:
+      event: tool_result
+      finding_ids:
+          - AG-PII-001
+          - AG-PII-002
+  condition: selection
+falsepositives:
+  - Tools that legitimately process KYC documents
+level: medium

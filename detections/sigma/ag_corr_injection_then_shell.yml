@@ -1,0 +1,19 @@
+title: AgentGate - Command Tool Called After Indirect Injection (Attack Chain)
+id: 5a0e8e81-ace6-4913-bb5c-5a0ca0e6bc79
+status: experimental
+description: "In one session, a tool result was flagged for indirect prompt injection and a command execution tool was called within ten minutes."
+author: Mayank Sharma
+date: 2026-11-29
+tags:
+  - owasp-mcp.mcp06
+correlation:
+  type: temporal_ordered
+  rules:
+    - agentgate_injection_in_result
+    - agentgate_command_tool_call
+  group-by:
+    - session
+  timespan: 10m
+falsepositives:
+  - Reading security documentation and then using a shell
+level: critical

@@ -1,0 +1,18 @@
+title: AgentGate - Tool Call Denied
+name: agentgate_tool_call_denied
+id: 16fba83a-a8fd-4cbd-84c6-3a769d68bb4b
+status: experimental
+description: "Base rule for correlation: any tool call AgentGate denied."
+author: Mayank Sharma
+date: 2026-11-29
+logsource:
+  product: agentgate
+  service: audit
+detection:
+  selection:
+      event: tool_call
+      decision: deny
+  condition: selection
+falsepositives:
+  - Restrictive policy during setup
+level: low

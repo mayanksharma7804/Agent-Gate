@@ -1,0 +1,36 @@
+sourcetype="agentgate:audit" event="tool_call" decision="deny"
+
+| bin _time span=5m
+| stats count as event_count by _time session
+
+| search event_count >= 5
+
+sourcetype="agentgate:audit" "finding_ids{}"="AG-SHADOW-*"
+
+sourcetype="agentgate:audit" event="tool_result" ("finding_ids{}" IN ("AG-PII-001", "AG-PII-002"))
+
+sourcetype="agentgate:audit" event="tool_manifest" "finding_ids{}"="AG-PIN-002"
+
+sourcetype="agentgate:audit" event="tool_manifest" decision="deny" "finding_ids{}"="AG-POISON-*"
+
+| multisearch
+[ search sourcetype="agentgate:audit" event="tool_result" decision="flag" "finding_ids{}"="AG-INJECT-*" | eval event_type="agentgate_injection_in_result" ]
+[ search sourcetype="agentgate:audit" event="tool_call" (tool IN ("*shell*", "*exec*", "*command*", "*terminal*", "*bash*")) | eval event_type="agentgate_command_tool_call" ]
+
+| bin _time span=10m
+| stats dc(event_type) as event_type_count earliest(eval(if(event_type="agentgate_injection_in_result",_time,null()))) as first_agentgate_injection_in_result earliest(eval(if(event_type="agentgate_command_tool_call",_time,null()))) as first_agentgate_command_tool_call by _time session
+
+| search event_type_count >= 2
+| where first_agentgate_injection_in_result < first_agentgate_command_tool_call
+
+sourcetype="agentgate:audit" event="posture" "finding_ids{}"="AG-POSTURE-001"
+
+sourcetype="agentgate:audit" ("finding_ids{}"="AG-ERR-001" OR event="internal_error")
+
+sourcetype="agentgate:audit" event="tool_call" "finding_ids{}"="AG-SECRET-*" NOT ("finding_ids{}"="AG-SECRET-900" severity="low")
+
+sourcetype="agentgate:audit" event="tool_manifest" state="new"
+
+sourcetype="agentgate:audit" event="tool_call" "finding_ids{}"="AG-TAINT-001"
+
+sourcetype="agentgate:audit" event="tool_call" "finding_ids{}"="AG-EGRESS-*"

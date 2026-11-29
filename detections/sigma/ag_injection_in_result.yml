@@ -1,0 +1,21 @@
+title: AgentGate - Indirect Prompt Injection in Tool Result
+name: agentgate_injection_in_result
+id: 516bee27-6f63-4aad-a8a2-e0e41349a575
+status: experimental
+description: "A tool result contained instruction-like content aimed at the model; AgentGate flagged and annotated it."
+author: Mayank Sharma
+date: 2026-11-29
+tags:
+  - owasp-mcp.mcp06
+logsource:
+  product: agentgate
+  service: audit
+detection:
+  selection:
+      event: tool_result
+      decision: flag
+      finding_ids|startswith: AG-INJECT-
+  condition: selection
+falsepositives:
+  - Pages or documents that discuss prompt injection
+level: medium

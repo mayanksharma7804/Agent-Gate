@@ -1,0 +1,119 @@
+<form version="1.1" theme="dark">
+  <label>AgentGate - MCP Agent Security</label>
+  <description>Decisions, findings and attack chains from the AgentGate MCP security gateway (sourcetype agentgate:audit).</description>
+  <fieldset submitButton="false" autoRun="true">
+    <input type="time" token="t">
+      <label>Time range</label>
+      <default><earliest>-24h@h</earliest><latest>now</latest></default>
+    </input>
+    <input type="text" token="session">
+      <label>Session (for the timeline)</label>
+      <default>*</default>
+    </input>
+  </fieldset>
+
+  <row>
+    <panel>
+      <single>
+        <title>Denied tool calls</title>
+        <search>
+          <query>sourcetype="agentgate:audit" event="tool_call" decision="deny" | stats count</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <option name="rangeColors">["0x53a051","0xdc4e41"]</option>
+        <option name="rangeValues">[0]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>Exfiltration flows blocked</title>
+        <search>
+          <query>sourcetype="agentgate:audit" "finding_ids{}"="AG-TAINT-001" | stats count</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <option name="rangeColors">["0x53a051","0xdc4e41"]</option>
+        <option name="rangeValues">[0]</option>
+        <option name="useColors">1</option>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>Tools hidden (poisoned or changed)</title>
+        <search>
+          <query>sourcetype="agentgate:audit" event="tool_manifest" decision="deny" | stats dc(tool) as tools</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+      </single>
+    </panel>
+    <panel>
+      <single>
+        <title>p95 added latency per tool call (ms)</title>
+        <search>
+          <query>sourcetype="agentgate:audit" event="tool_call" | stats perc95(latency_ms) as p95 | eval p95=round(p95,2)</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+      </single>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <chart>
+        <title>Decisions over time</title>
+        <search>
+          <query>sourcetype="agentgate:audit" decision=* event IN ("tool_call","tool_manifest","tool_result") | timechart count by decision</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <option name="charting.chart">column</option>
+        <option name="charting.chart.stackMode">stacked</option>
+        <option name="charting.fieldColors">{"allow":0x53a051,"flag":0xf8be34,"deny":0xdc4e41}</option>
+      </chart>
+    </panel>
+    <panel>
+      <chart>
+        <title>Findings by OWASP MCP Top 10 category</title>
+        <search>
+          <query>sourcetype="agentgate:audit" "owasp{}"=* | rename "owasp{}" as owasp | mvexpand owasp | stats count by owasp | sort owasp</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <option name="charting.chart">bar</option>
+        <option name="charting.legend.placement">none</option>
+      </chart>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <table>
+        <title>Top risky servers</title>
+        <search>
+          <query>sourcetype="agentgate:audit" decision IN ("deny","flag") | stats count as blocked_or_flagged dc(tool) as tools values(rule) as rules by server | sort -blocked_or_flagged</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+      </table>
+    </panel>
+    <panel>
+      <table>
+        <title>High and critical findings</title>
+        <search>
+          <query>sourcetype="agentgate:audit" severity IN ("high","critical") | table _time session server event tool decision rule severity | sort -_time | head 50</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+      </table>
+    </panel>
+  </row>
+
+  <row>
+    <panel>
+      <table>
+        <title>Session timeline</title>
+        <search>
+          <query>sourcetype="agentgate:audit" session="$session$" event!="message" | table _time session server event tool decision rule severity | sort _time</query>
+          <earliest>$t.earliest$</earliest><latest>$t.latest$</latest>
+        </search>
+        <option name="count">50</option>
+      </table>
+    </panel>
+  </row>
+</form>

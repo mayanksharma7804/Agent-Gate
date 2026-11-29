@@ -1,0 +1,20 @@
+title: AgentGate - Poisoned MCP Tool Description Blocked
+id: eb76bbcb-95d5-430b-8692-9286a0c79957
+status: experimental
+description: "Poisoning heuristics flagged a tool description (instructions to the model, hidden Unicode, sensitive paths) and the tool was hidden."
+author: Mayank Sharma
+date: 2026-11-29
+tags:
+  - owasp-mcp.mcp03
+logsource:
+  product: agentgate
+  service: audit
+detection:
+  selection:
+      event: tool_manifest
+      decision: deny
+      finding_ids|startswith: AG-POISON-
+  condition: selection
+falsepositives:
+  - Verbose but benign tool descriptions
+level: high

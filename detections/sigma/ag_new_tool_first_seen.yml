@@ -1,0 +1,19 @@
+title: AgentGate - New MCP Tool First Seen
+id: 70546f7b-abf3-4c1b-acf3-a5330e06f7e6
+status: experimental
+description: "A tool was seen for the first time and pinned (trust on first use). Useful for inventory and baselining."
+author: Mayank Sharma
+date: 2026-11-29
+tags:
+  - owasp-mcp.mcp09
+logsource:
+  product: agentgate
+  service: audit
+detection:
+  selection:
+      event: tool_manifest
+      state: new
+  condition: selection
+falsepositives:
+  - Installing a new MCP server
+level: low
