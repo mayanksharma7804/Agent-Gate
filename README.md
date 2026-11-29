@@ -141,4 +141,4 @@ pytest -q && ruff check . && mypy
 
 See [docs/threat_model.md](docs/threat_model.md) and [docs/owasp_mapping.md](docs/owasp_mapping.md).
 
-Licence: Apache-2.0. To report a vulnerability, see SECURITY.md.
+Contributions welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Licence: Apache-2.0. To report a vulnerability, see [SECURITY.md](SECURITY.md).
