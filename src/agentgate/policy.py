@@ -63,6 +63,16 @@ def _default_severity_actions() -> dict[Severity, Action]:
     }
 
 
+class JudgePolicy(_Strict):
+    enabled: bool = False
+    base_url: str = "https://api.groq.com/openai/v1"  # any OpenAI-compatible endpoint
+    model: str = "llama-3.3-70b-versatile"
+    api_key_env: str = "GROQ_API_KEY"  # the key itself never goes in the policy
+    min_confidence: float = 0.5
+    scan_manifests: bool = True
+    scan_results: bool = False
+
+
 class ResultsPolicy(_Strict):
     # What to do with secrets/PII found in tool results: "flag" (annotate, default) or
     # "redact" (replace each value with a marker before the model sees it).
@@ -90,6 +100,7 @@ class Policy(_Strict):
     egress: EgressPolicy = Field(default_factory=EgressPolicy)
     classifier: ClassifierPolicy = Field(default_factory=ClassifierPolicy)
     results: ResultsPolicy = Field(default_factory=ResultsPolicy)
+    judge: JudgePolicy = Field(default_factory=JudgePolicy)
 
     # ---- lookups -------------------------------------------------------------------------
 

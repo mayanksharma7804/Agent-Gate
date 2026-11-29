@@ -57,3 +57,14 @@ classifier:
 # with [REDACTED BY AGENTGATE] before the model sees it.
 results:
   secrets: flag
+
+# D2 layer 3: optional LLM judge (any OpenAI-compatible API; Groq by default). Off by default.
+# The key is read from the environment variable named here, never from this file.
+judge:
+  enabled: false
+  base_url: https://api.groq.com/openai/v1
+  model: llama-3.3-70b-versatile
+  api_key_env: GROQ_API_KEY
+  min_confidence: 0.5
+  scan_manifests: true
+  scan_results: false

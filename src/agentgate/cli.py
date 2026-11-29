@@ -18,6 +18,7 @@ from agentgate import __version__
 from agentgate.approvals import make_approver
 from agentgate.audit import AuditLog
 from agentgate.detectors.classifier import HFClassifier
+from agentgate.detectors.judge import LLMJudge
 from agentgate.detectors.manifest_guard import PinStore
 from agentgate.detectors.taint import TaintStore
 from agentgate.pipeline import Pipeline
@@ -78,7 +79,14 @@ def wrap(
     store = PinStore(pins_path())
     taint = TaintStore(home() / "taint.db")
     pipe = Pipeline(
-        pol, server, store, log, make_approver(pol.defaults.approvals), taint, make_classifier(pol)
+        pol,
+        server,
+        store,
+        log,
+        make_approver(pol.defaults.approvals),
+        taint,
+        make_classifier(pol),
+        LLMJudge.from_policy(pol.judge),
     )
     try:
         code = asyncio.run(run_stdio_proxy(command, pipe))
@@ -233,6 +241,7 @@ def serve(
     approver = make_approver(pol.defaults.approvals)
     hec = HecSink.from_env()
     clf = make_classifier(pol)
+    llm = LLMJudge.from_policy(pol.judge)
 
     def make_pipeline(session: str) -> Pipeline:
         log = AuditLog(
@@ -242,7 +251,7 @@ def serve(
             client=client,
             extra_sinks=[hec] if hec else None,
         )
-        return Pipeline(pol, server, store, log, approver, taint, clf)
+        return Pipeline(pol, server, store, log, approver, taint, clf, llm)
 
     gw = HttpGateway(upstream, make_pipeline)
     err.print(f"AgentGate: http://{host}:{port}/  ->  {upstream}  (server={server})")

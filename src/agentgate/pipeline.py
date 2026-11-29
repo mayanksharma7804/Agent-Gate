@@ -17,6 +17,7 @@ from agentgate.audit import AuditLog
 from agentgate.detectors import (
     args_policy,
     classifier,
+    judge,
     manifest_guard,
     poisoning,
     posture,
@@ -55,10 +56,12 @@ class Pipeline:
         approver: Approver | None = None,
         taint: TaintStore | None = None,
         injection_classifier: classifier.InjectionClassifier | None = None,
+        llm_judge: judge.LLMJudge | None = None,
     ) -> None:
         self.policy, self.server, self.pins, self.audit = policy, server, pins, audit
         self.taint = taint
         self.classifier = injection_classifier
+        self.judge = llm_judge
         self.approver = approver or DenyApprover()
         self.pending: dict[Any, tuple[str, dict[str, Any]]] = {}  # request id -> (method, params)
         self.blocked_tools: set[str] = set()
@@ -268,6 +271,16 @@ class Pipeline:
             name = str(tool.get("name", ""))
             fs = self._guard("poisoning", poisoning.scan_tool, tool)
             fs += self._guard("manifest_guard", manifest_guard.shadowing, name, tool, others)
+            if self.judge is not None and self.policy.judge.scan_manifests:
+                fs += self._guard(
+                    "judge",
+                    judge.scan,
+                    self.judge,
+                    classifier.tool_text(tool),
+                    f"{name} definition",
+                    context="manifest",
+                    min_confidence=self.policy.judge.min_confidence,
+                )
             if self.classifier is not None and self.policy.classifier.scan_manifests:
                 fs += self._guard(
                     "classifier",
@@ -353,6 +366,16 @@ class Pipeline:
                 f"{label} result[{i}]",
                 context="result",
             )
+            if self.judge is not None and self.policy.judge.scan_results:
+                findings += self._guard(
+                    "judge",
+                    judge.scan,
+                    self.judge,
+                    text,
+                    f"{label} result[{i}]",
+                    context="result",
+                    min_confidence=self.policy.judge.min_confidence,
+                )
             if self.classifier is not None and self.policy.classifier.scan_results:
                 findings += self._guard(
                     "classifier",
