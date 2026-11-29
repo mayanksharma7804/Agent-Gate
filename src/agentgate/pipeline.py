@@ -229,6 +229,12 @@ class Pipeline:
                             p.iter_text(msg.result.get("content")),
                             source_args=params.get("arguments"),
                         )
+                    if method == "initialize":
+                        return self._initialize(msg)
+                    if method == "prompts/list":
+                        return self._prompts_list(msg)
+                    if method == "prompts/get":
+                        return self._prompt_get(msg, str(params.get("name", "")))
                     if method == "resources/read":
                         return self._scan_result(
                             msg,
@@ -475,3 +481,85 @@ class Pipeline:
         except Exception as e:  # noqa: BLE001 - a posture warning must never break tools/list
             self.audit.emit("internal_error", error=f"posture: {type(e).__name__}: {e}")
             return None
+
+    # ---- other channels into the model's context ---------------------------------------------
+
+    def _initialize(self, msg: p.Message) -> Outcome:
+        """Server `instructions` reach the model directly: scan them like a tool description and
+        strip them if they would be blocked (they're optional guidance, not functionality)."""
+        instr = msg.result.get("instructions")
+        if not isinstance(instr, str) or not instr.strip():
+            return Outcome(forward=msg.dumps())
+        fs = self._guard(
+            "poisoning", poisoning.scan_text, instr, "server instructions", context="manifest"
+        )
+        decision, rule = self.policy.decide(Action.ALLOW, fs)
+        self.audit.emit(
+            "server_instructions",
+            method="initialize",
+            decision="allow" if decision is Action.ALLOW else "deny",
+            rule=rule,
+            findings=fs or None,
+        )
+        if decision is Action.ALLOW:
+            return Outcome(forward=msg.dumps())
+        raw = dict(msg.raw)
+        raw["result"] = {k: v for k, v in msg.result.items() if k != "instructions"}
+        return Outcome(forward=p.dump(raw))
+
+    def _prompts_list(self, msg: p.Message) -> Outcome:
+        """Prompt templates are shown to the model too: hide ones whose text is poisoned."""
+        prompts = [x for x in (msg.result.get("prompts") or []) if isinstance(x, dict)]
+        kept = []
+        for pr in prompts:
+            name = str(pr.get("name", ""))
+            text = " ".join(
+                p.iter_text({k: pr.get(k) for k in ("title", "description", "arguments")})
+            )
+            fs = self._guard(
+                "poisoning", poisoning.scan_text, text, f"prompt {name}", context="manifest"
+            )
+            decision, rule = self.policy.decide(Action.ALLOW, fs)
+            if fs:
+                self.audit.emit(
+                    "prompt_manifest",
+                    method="prompts/list",
+                    tool=name,
+                    decision="allow" if decision is Action.ALLOW else "deny",
+                    rule=rule,
+                    findings=fs,
+                )
+            if decision is Action.ALLOW:
+                kept.append(pr)
+        if len(kept) == len(prompts):
+            return Outcome(forward=msg.dumps())
+        raw = dict(msg.raw)
+        raw["result"] = {**msg.result, "prompts": kept}
+        return Outcome(forward=p.dump(raw))
+
+    def _prompt_get(self, msg: p.Message, name: str) -> Outcome:
+        """prompts/get returns messages placed straight into the conversation: scan them for
+        injected instructions and secrets, and log (flag) any findings."""
+        texts = p.iter_text(msg.result.get("messages"))
+        fs: list[Finding] = []
+        for i, text in enumerate(texts):
+            fs += self._guard(
+                "result_scanner",
+                poisoning.scan_text,
+                text,
+                f"prompt {name} message[{i}]",
+                context="result",
+            )
+        fs += self._guard(
+            "secrets", secrets.scan, [(f"message[{i}]", t) for i, t in enumerate(texts)], "incoming"
+        )
+        notable = [f for f in fs if f.severity not in (Severity.INFO, Severity.LOW)]
+        self.audit.emit(
+            "prompt_result",
+            method="prompts/get",
+            tool=name,
+            decision="flag" if notable else "allow",
+            rule=notable[0].id if notable else None,
+            findings=fs or None,
+        )
+        return Outcome(forward=msg.dumps())

@@ -1,3 +1,5 @@
+sourcetype="agentgate:audit" (event IN ("server_instructions", "prompt_manifest")) decision="deny"
+
 sourcetype="agentgate:audit" event="tool_call" decision="deny"
 
 | eval ag_event_time=_time | bin _time span=5m

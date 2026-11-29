@@ -122,6 +122,7 @@ this favours AgentGate; read the fairness notes.
 | **Argument policy:** path allow/deny globs (with `~` and `../` normalised), shell metacharacters, traversal, egress allowlist, SSRF (private, link-local, metadata, decimal/hex IPs) | `tools/call` | MCP02, MCP05 |
 | **Secrets/PII:** AWS, GitHub, OpenAI, Groq, Slack, Google keys, private keys, JWTs, high-entropy strings, **Aadhaar (Verhoeff-checked)**, PAN | `tools/call` args and results | MCP01 |
 | **Taint tracker:** data from sensitive tool results (or any result holding a secret) reappearing in a later call to *any* server, even URL- or base64-encoded | `tools/call` | MCP10 |
+| **Server instructions & prompts:** `initialize` instructions scanned (stripped if poisoned); `prompts/list` entries hidden if poisoned; `prompts/get` messages flagged | `initialize`, `prompts/*` | MCP03, MCP06 |
 | **Result scanner:** indirect prompt injection in tool output, flagged and annotated (never silently dropped) | `tools/call`, `resources/read` | MCP06 |
 
 Tools that are flagged, or that changed since approval, are **removed from `tools/list`**, so the model never sees the poisoned description. Calls to them are denied with a JSON-RPC error. If a detector crashes, the message is denied (**fail closed**).

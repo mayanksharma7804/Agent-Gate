@@ -15,7 +15,7 @@
   <rule id="100500" level="0">
     <decoded_as>json</decoded_as>
     <field name="session">\.+</field>
-    <field name="event">^session_start$|^session_end$|^message$|^tool_call$|^tool_result$|^tool_manifest$|^tools_list$|^tools_list_changed$|^posture$|^protocol_error$|^internal_error$|^taint_source$</field>
+    <field name="event">^session_start$|^session_end$|^message$|^tool_call$|^tool_result$|^tool_manifest$|^tools_list$|^tools_list_changed$|^posture$|^protocol_error$|^internal_error$|^taint_source$|^server_instructions$|^prompt_manifest$|^prompt_result$</field>
     <description>AgentGate audit event</description>
   </rule>
 
@@ -120,6 +120,22 @@
     <field name="event">^internal_error$</field>
     <description>AgentGate: detector error, failed closed</description>
     <group>fail_closed,</group>
+  </rule>
+
+  <rule id="100514" level="12">
+    <if_sid>100500</if_sid>
+    <field name="event">^server_instructions$|^prompt_manifest$</field>
+    <field name="decision">^deny$</field>
+    <description>AgentGate: poisoned MCP server instructions or prompt blocked ($(server))</description>
+    <group>owasp_mcp03,tool_poisoning,</group>
+  </rule>
+
+  <rule id="100515" level="8">
+    <if_sid>100500</if_sid>
+    <field name="event">^prompt_result$</field>
+    <field name="decision">^flag$</field>
+    <description>AgentGate: injected instructions or secrets in prompt $(tool)</description>
+    <group>owasp_mcp06,prompt_injection,</group>
   </rule>
 
   <!-- Correlations -->
