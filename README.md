@@ -66,6 +66,13 @@ agentgate serve --server github --upstream https://mcp.example.com/mcp --port 87
 # client config: "url": "http://127.0.0.1:8765/"
 ```
 
+As a central gateway in Docker (audit events go to `docker logs` for your log shipper):
+
+```bash
+docker build -t agentgate .
+docker run -p 8765:8765 -e UPSTREAM=http://mcp-server:8000/mcp -e SERVER=github agentgate
+```
+
 Useful commands:
 
 ```bash

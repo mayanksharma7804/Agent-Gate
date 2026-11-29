@@ -9,7 +9,11 @@ WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
 COPY policies ./policies
-RUN pip install --no-cache-dir ".[http]"
+# Behind a TLS-intercepting proxy, pass its CA as an optional build secret:
+#   docker build --secret id=ca_bundle,src=/path/to/ca.pem -t agentgate .
+RUN --mount=type=secret,id=ca_bundle,required=false \
+    if [ -f /run/secrets/ca_bundle ]; then export PIP_CERT=/run/secrets/ca_bundle; fi; \
+    pip install --no-cache-dir ".[http]"
 
 USER agentgate
 ENV AGENTGATE_HOME=/home/agentgate/.agentgate \
