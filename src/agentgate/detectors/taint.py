@@ -29,6 +29,8 @@ from urllib.parse import unquote_plus
 from agentgate.detectors.secrets import find_secrets
 from agentgate.findings import Action, Finding, Severity
 
+# MITRE ATLAS ids verified against mitre-atlas/atlas-data dist/v6/ATLAS-2026.11.yaml
+ATLAS_TOOL_EXFIL = "AML.T0086"  # Exfiltration via AI Agent Tool Invocation
 OWASP_FLOW = "MCP10"  # Context Injection & Over-Sharing (verify mapping)
 K, W = 32, 16
 _MOD = (1 << 61) - 1
@@ -179,6 +181,7 @@ class TaintStore:
                         f"{server}/{tool}.{loc or 'value'} "
                         f"({'exact secret, ' if secret_hit else ''}~{share:.0%} of the argument)",
                         owasp=OWASP_FLOW,
+                        atlas=ATLAS_TOOL_EXFIL,
                         recommended_action=Action.DENY if (cross or secret_hit) else None,
                         meta={
                             "source_server": src_server,

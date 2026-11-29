@@ -20,5 +20,4 @@
 
 ## Next
 1. Add mcpwall to docs/related_work.md once its repo/README is found
-2. Verify MITRE ATLAS technique IDs on atlas.mitre.org and fill the `atlas` field of findings
 3. Splunk HEC sink + Sigma rules + dashboard + docker lab (Week 7); classifier layer; benchmark

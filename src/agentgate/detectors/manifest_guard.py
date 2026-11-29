@@ -18,6 +18,9 @@ from typing import Any
 from agentgate.findings import Action, Finding, Severity
 
 OWASP_POISONING = "MCP03"
+# MITRE ATLAS ids verified against mitre-atlas/atlas-data dist/v6/ATLAS-2026.11.yaml
+ATLAS_TOOL_DEF = "AML.T0110.000"  # AI Agent Tool Poisoning: Definition and Instructions
+ATLAS_SUPPLY_TOOL = "AML.T0010.005"  # Supply Chain Compromise: AI Agent Tool
 PIN_FIELDS = ("name", "title", "description", "inputSchema", "outputSchema", "annotations")
 
 
@@ -207,6 +210,7 @@ def check_tools(
                     f"tool definition changed since approval (possible rug pull): {server}/{name}\n"
                     + diff,
                     owasp=OWASP_POISONING,
+                    atlas=ATLAS_SUPPLY_TOOL,
                     recommended_action=changed_action,
                 )
             )
@@ -234,6 +238,7 @@ def shadowing(name: str, tool: dict[str, Any], others: dict[str, str]) -> list[F
                     0.7,
                     f"tool name {name!r} collides with {other!r} on server {other_server!r}",
                     owasp=OWASP_POISONING,
+                    atlas=ATLAS_TOOL_DEF,
                 )
             )
     desc = str(tool.get("description") or "")
@@ -248,6 +253,7 @@ def shadowing(name: str, tool: dict[str, Any], others: dict[str, str]) -> list[F
                     f"description of {name!r} references tool {mention!r} of server "
                     f"{others[mention]!r} (cross-server shadowing)",
                     owasp=OWASP_POISONING,
+                    atlas=ATLAS_TOOL_DEF,
                 )
             )
     return out

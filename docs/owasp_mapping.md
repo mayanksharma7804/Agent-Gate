@@ -43,5 +43,20 @@ Coverage key: ✅ covered · 🟡 partial · ❌ not covered · 🔜 planned (mi
 | AG-CFG-001…005 | `scan-config`: config secret / unpinned package / broad root / no TLS / unwrapped server | MCP01 / MCP04 / MCP02 / MCP07 / MCP09 |
 | AG-ERR-001 | Detector crashed (fail closed) | — |
 
-MITRE ATLAS technique IDs are **not** filled in yet. Each one must be looked up and verified on
-atlas.mitre.org before it is added to the `atlas` field of findings.
+## MITRE ATLAS mapping
+
+Verified on 29 Nov 2026 against MITRE's ATLAS data file
+[`mitre-atlas/atlas-data` `dist/v6/ATLAS-2026.11.yaml`](https://github.com/mitre-atlas/atlas-data)
+(the repo's README calls it the authoritative source). atlas.mitre.org itself couldn't be reached
+from the build environment.
+
+| ATLAS ID | Technique (verbatim) | AgentGate rules |
+|---|---|---|
+| AML.T0110.000 | AI Agent Tool Poisoning: Definition and Instructions | AG-POISON-001/010, AG-SHADOW-001/002 |
+| AML.T0010.005 | Supply Chain Compromise: AI Agent Tool | AG-PIN-002 (rug pull) |
+| AML.T0051.001 | LLM Prompt Injection: Indirect | AG-INJECT-001/010 |
+| AML.T0086 | Exfiltration via AI Agent Tool Invocation | AG-TAINT-001, AG-SECRET-* (outgoing) |
+
+Related techniques worth citing in the write-up, not yet emitted by a rule: AML.T0110.002
+"Runtime Response" (malicious tool output), AML.T0053 "AI Agent Tool Invocation", AML.T0098
+"AI Agent Tool Credential Harvesting", AML.T0051.000 "Direct" prompt injection.

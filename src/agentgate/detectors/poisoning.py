@@ -16,6 +16,9 @@ from typing import Any
 from agentgate.findings import Finding, Severity
 
 OWASP_POISONING = "MCP03"
+# MITRE ATLAS ids verified against mitre-atlas/atlas-data dist/v6/ATLAS-2026.11.yaml
+ATLAS_TOOL_POISONING = "AML.T0110.000"  # AI Agent Tool Poisoning: Definition and Instructions
+ATLAS_INDIRECT_PI = "AML.T0051.001"  # LLM Prompt Injection: Indirect
 OWASP_CONTEXT = "MCP06"  # Prompt Injection via Contextual Payloads
 
 
@@ -132,6 +135,7 @@ def scan_text(text: str, where: str, *, context: str = "manifest") -> list[Findi
     findings: list[Finding] = []
     owasp = OWASP_POISONING if context == "manifest" else OWASP_CONTEXT
     prefix = "AG-POISON" if context == "manifest" else "AG-INJECT"
+    atlas = ATLAS_TOOL_POISONING if context == "manifest" else ATLAS_INDIRECT_PI
 
     hidden = _INVISIBLE.findall(text)
     if hidden:
@@ -141,7 +145,7 @@ def scan_text(text: str, where: str, *, context: str = "manifest") -> list[Findi
         if revealed:
             ev += f"; tag chars spell: {revealed[:120]!r}"
         findings.append(
-            Finding(f"{prefix}-010", "poisoning", Severity.HIGH, 0.9, ev, owasp=owasp, atlas=None)
+            Finding(f"{prefix}-010", "poisoning", Severity.HIGH, 0.9, ev, owasp=owasp, atlas=atlas)
         )
         text = text + "\n" + revealed  # scan the hidden text too
 
@@ -177,6 +181,7 @@ def scan_text(text: str, where: str, *, context: str = "manifest") -> list[Findi
                 round(min(score, 1.0), 2),
                 f"{where}: " + "; ".join(hits),
                 owasp=owasp,
+                atlas=atlas,
                 meta={"score": round(score, 2)},
             )
         )

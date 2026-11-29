@@ -9,7 +9,9 @@ from dataclasses import dataclass
 
 from agentgate.findings import Finding, Severity, redact
 
-OWASP_SECRETS = "MCP01"  # verify id/title in docs/owasp_mapping.md
+OWASP_SECRETS = "MCP01"
+# MITRE ATLAS ids verified against mitre-atlas/atlas-data dist/v6/ATLAS-2026.11.yaml
+ATLAS_TOOL_EXFIL = "AML.T0086"  # Exfiltration via AI Agent Tool Invocation
 
 
 @dataclass(frozen=True)
@@ -151,6 +153,7 @@ def scan(strings: list[tuple[str, str]], direction: str) -> list[Finding]:
                     confidence=0.9,
                     evidence=f"{pat.name} in {direction} {loc or 'value'}: {redact(value)}",
                     owasp=OWASP_SECRETS,
+                    atlas=ATLAS_TOOL_EXFIL if direction == "outgoing" else None,
                     meta={"direction": direction, "kind": pat.name},
                 )
             )
