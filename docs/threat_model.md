@@ -1,4 +1,4 @@
-# Threat model (updated 30 Nov 2026, v0.1.0)
+# Threat model (updated 29 Nov 2026, v0.1.0)
 
 ## Scope
 
