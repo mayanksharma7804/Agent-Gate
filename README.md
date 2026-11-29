@@ -38,6 +38,8 @@ the attacker in **6 of 7** unprotected runs and **0 of 7** with AgentGate.
 pip install -e .            # PyPI release as agentgate-mcp is coming with v0.1.0
 ```
 
+On Windows, see [docs/windows_quickstart.md](docs/windows_quickstart.md).
+
 Put every stdio server of a client behind AgentGate in one step (shows a diff first; `--apply`
 writes it and keeps a `.bak`):
 
