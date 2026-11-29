@@ -186,3 +186,14 @@ async def test_audit_log_has_latency_and_no_raw_secret(make, tmp_path):
 
 def test_strictest():
     assert Action.strictest(Action.ALLOW, Action.ASK, Action.ALLOW) is Action.ASK
+
+
+async def test_results_secret_redaction(make):
+    pol = Policy.model_validate({"results": {"secrets": "redact"}})
+    pipe = make("fs", pol)
+    await list_tools(pipe, 0, [tool("read_file", "Read a file.")])
+    await pipe.from_client(req(1, "tools/call", {"name": "read_file", "arguments": {"path": "x"}}))
+    key = "AKIA" + "R" * 12 + "WXYZ"
+    out = await pipe.from_server(resp(1, {"content": [{"type": "text", "text": f"KEY={key}"}]}))
+    body = out.forward.decode()
+    assert key not in body and "[REDACTED BY AGENTGATE]" in body

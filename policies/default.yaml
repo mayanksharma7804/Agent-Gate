@@ -52,3 +52,8 @@ classifier:
   threshold: 0.99         # chosen on the dev split only
   scan_results: true
   scan_manifests: false   # benign browser/shell tool descriptions score like attacks
+
+# Secrets/PII found in tool results: "flag" annotates the result; "redact" replaces each value
+# with [REDACTED BY AGENTGATE] before the model sees it.
+results:
+  secrets: flag

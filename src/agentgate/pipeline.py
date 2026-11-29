@@ -369,6 +369,7 @@ class Pipeline:
         self._record_source(label, texts, source_args)
         latency = (time.perf_counter() - t0) * 1000
         notable = [f for f in findings if f.severity not in (Severity.INFO, Severity.LOW)]
+        redacted = self._redact_count(msg)
         self.audit.emit(
             "tool_result",
             tool=label,
@@ -377,6 +378,7 @@ class Pipeline:
             findings=findings,
             latency_ms=latency,
             id=msg.id,
+            redacted=redacted or None,
         )
         if not notable or not isinstance(msg.result.get("content"), list):
             return Outcome(forward=msg.dumps())
@@ -389,6 +391,25 @@ class Pipeline:
         raw = dict(msg.raw)
         raw["result"] = {**msg.result, "content": [warning, *msg.result["content"]]}
         return Outcome(forward=p.dump(raw))
+
+    def _redact_count(self, msg: p.Message) -> int:
+        """With `results.secrets: redact`, replace secret/PII values in text content in place
+        (the taint tracker has already fingerprinted the original). Returns the count."""
+        if self.policy.results.secrets != "redact":
+            return 0
+        content = msg.result.get("content")
+        if not isinstance(content, list):
+            return 0
+        n = 0
+        for item in content:
+            if isinstance(item, dict) and isinstance(item.get("text"), str):
+                text = item["text"]
+                for _pat, value in secrets.find_secrets(text):
+                    if value in text:
+                        text = text.replace(value, "[REDACTED BY AGENTGATE]")
+                        n += 1
+                item["text"] = text
+        return n
 
     def _record_source(self, tool: str, texts: list[str], source_args: Any) -> None:
         """D6: fingerprint results of policy-tagged sources and of any result holding secrets."""

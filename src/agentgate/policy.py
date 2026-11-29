@@ -7,7 +7,7 @@ import os
 from collections.abc import Iterable
 from importlib import resources
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
@@ -63,6 +63,12 @@ def _default_severity_actions() -> dict[Severity, Action]:
     }
 
 
+class ResultsPolicy(_Strict):
+    # What to do with secrets/PII found in tool results: "flag" (annotate, default) or
+    # "redact" (replace each value with a marker before the model sees it).
+    secrets: Literal["flag", "redact"] = "flag"
+
+
 class ClassifierPolicy(_Strict):
     enabled: bool = False
     model: str = "protectai/deberta-v3-base-prompt-injection-v2"  # Apache-2.0
@@ -83,6 +89,7 @@ class Policy(_Strict):
     servers: dict[str, ServerPolicy] = Field(default_factory=dict)
     egress: EgressPolicy = Field(default_factory=EgressPolicy)
     classifier: ClassifierPolicy = Field(default_factory=ClassifierPolicy)
+    results: ResultsPolicy = Field(default_factory=ResultsPolicy)
 
     # ---- lookups -------------------------------------------------------------------------
 

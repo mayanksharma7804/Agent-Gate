@@ -253,3 +253,66 @@ def serve(
         taint.close()
         if hec:
             hec.close()
+
+
+@app.command()
+def check(
+    server: Annotated[str, typer.Option("--server", "-s", help="Logical server name.")],
+    message: Annotated[
+        str | None, typer.Option("--input", help="JSON message; default stdin")
+    ] = None,
+    manifest: Annotated[
+        Path | None, typer.Option(help="A tools/list result (JSON) to scan instead of a call")
+    ] = None,
+    policy: Annotated[Path | None, typer.Option(help="Policy YAML file.")] = None,
+) -> None:
+    """Test a tool call or a tool manifest against the policy, without running a proxy.
+
+    Exit code 0 = allowed, 1 = denied or needs approval, 2 = bad input. Stateless: no pins,
+    no taint history (use the proxy for those).
+    """
+    import sys
+
+    from agentgate.detectors import args_policy, poisoning, secrets
+    from agentgate.findings import Action
+    from agentgate.protocol import models as proto
+
+    pol = load_policy(policy)
+    out = Console()
+    try:
+        if manifest is not None:
+            doc = json.loads(manifest.read_text(encoding="utf-8"))
+            tools = doc.get("tools", doc) if isinstance(doc, dict) else doc
+            worst = Action.ALLOW
+            for tool in tools:
+                fs = poisoning.scan_tool(tool)
+                decision, rule = pol.decide(Action.ALLOW, fs)
+                worst = Action.strictest(worst, decision)
+                mark = {
+                    "allow": "[green]ALLOW[/]",
+                    "ask": "[yellow]ASK  [/]",
+                    "deny": "[red]DENY [/]",
+                }[decision.value]
+                out.print(f"{mark} {tool.get('name')}" + (f"  ({rule})" if rule else ""))
+                for f in fs:
+                    out.print(f"       {f.id} {f.severity.value}: {f.evidence[:160]}", markup=False)
+            raise typer.Exit(0 if worst is Action.ALLOW else 1)
+        msg = proto.parse((message or sys.stdin.read()).strip())
+    except (OSError, ValueError, proto.ProtocolError) as e:
+        err.print(f"bad input: {e}", markup=False)
+        raise typer.Exit(2) from None
+    if msg.method != "tools/call":
+        err.print("expected a tools/call request")
+        raise typer.Exit(2)
+    name = str(msg.params.get("name", ""))
+    arguments = msg.params.get("arguments") or {}
+    findings = args_policy.check(pol, server, name, arguments)
+    findings += secrets.scan(proto.iter_string_args(arguments), "outgoing")
+    decision, rule = pol.decide(pol.base_action(server, name), findings)
+    color = {"allow": "green", "ask": "yellow", "deny": "red"}[decision.value]
+    out.print(
+        f"[{color}]{decision.value.upper()}[/] {server}/{name}" + (f"  ({rule})" if rule else "")
+    )
+    for f in findings:
+        out.print(f"  {f.id} {f.severity.value}: {f.evidence[:200]}", markup=False)
+    raise typer.Exit(0 if decision is Action.ALLOW else 1)

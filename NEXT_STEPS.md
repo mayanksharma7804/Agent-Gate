@@ -29,7 +29,7 @@
 ## Next
 0. v0.1 release: wheel verified in a clean venv. To publish: add a PyPI trusted publisher
    (repo Agent-Gate, workflow release.yml, environment pypi), bump the version, push tag v0.1.0
-1. Borrow from mcpwall: in-place secret redaction in results; an `agentgate check` command
+1. (done: `agentgate check`, results.secrets: redact) Next idea: an LLM-judge layer for subtle poisoning
 2. (done: regex fix, post-freeze FPR 4%) Consider reversed-text fingerprints and an LLM judge
    for subtle poisoning; measure only on the held-out red-team set from now on
 3. Push the bench-freeze tag yourself (the session's git proxy refused tag pushes):
