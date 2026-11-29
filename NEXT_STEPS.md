@@ -10,6 +10,7 @@
 
 - docs/owasp_mapping.md and docs/threat_model.md (Week 0)
 - docs/related_work.md (Cisco MCP Scanner and Snyk Agent Scan, from their READMEs)
+- Splunk lab run end to end: 10 of 12 searches fire incl. both correlations (pySigma temporal bug patched)
 - Splunk HEC sink, 15 Sigma rules (incl. 2 correlations) -> SPL, dashboard, docker lab
 - MITRE ATLAS IDs on findings (verified against atlas-data 2026.11)
 - Classifier layer (pluggable; real HF model untested here: huggingface.co is blocked)
@@ -23,5 +24,4 @@
 
 ## Next
 1. Add mcpwall to docs/related_work.md once its repo/README is found
-3. Run the Splunk lab end to end (generate_events.py + check_alerts.py)
-4. Benchmark: grow the corpus, split dev/test by family, collect 40+ benign manifests
+3. Benchmark: grow the corpus, split dev/test by family, collect 40+ benign manifests

@@ -51,3 +51,32 @@ See `../lab/docker-compose.yml`: Splunk with HEC and the AgentGate app (searches
 JSON field extraction) mounted in, plus a local attacker webhook. `lab/generate_events.py`
 replays the demo attack chain through the real pipeline; `lab/check_alerts.py` runs every
 saved search and reports which fired.
+
+## Lab result (29 Nov 2026, Splunk 9.4 in Docker)
+
+`lab/generate_events.py` sent 36 events over HEC (0 failed). `lab/check_alerts.py`:
+
+| Saved search | Results |
+|---|---|
+| Aadhaar or PAN in tool result | 1 |
+| Burst of denied tool calls in one session (correlation) | 1 |
+| Command tool called after indirect injection (correlation) | 1 |
+| Detector error, failed closed | 0 (none occurred, as expected) |
+| Lethal-trifecta posture | 3 |
+| Tool definition changed after approval (rug pull) | 1 |
+| Tool shadowing | 0 (not in this scenario) |
+| New tool first seen | 5 |
+| Poisoned tool description blocked | 1 |
+| SSRF / non-allowlisted egress | 1 |
+| Secret in outgoing arguments | 1 |
+| Sensitive data flow into outbound call (taint) | 2 |
+
+**10 of 12 fired**, including both correlations.
+
+**pySigma issue found:** the Splunk backend's `temporal_ordered` output bins `_time` before
+taking `earliest(...)`, so the ordering check could never succeed and the attack-chain rule
+returned nothing. `build.sh` patches the generated SPL to keep the real event time. Worth
+reporting upstream to pySigma-backend-splunk.
+
+If Splunk's first start hangs on "Update Splunk directory owner", that's a slow recursive chown on
+overlay filesystems; the compose file sets `SPLUNK_HOME_OWNERSHIP_ENFORCEMENT=false` to skip it.

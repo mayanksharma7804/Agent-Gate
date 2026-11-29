@@ -13,6 +13,7 @@ services:
       SPLUNK_GENERAL_TERMS: --accept-sgt-current-at-splunk-com
       SPLUNK_PASSWORD: agentgate-lab-pw
       SPLUNK_HEC_TOKEN: 00000000-0000-4000-8000-00000000a6e7
+      SPLUNK_HOME_OWNERSHIP_ENFORCEMENT: "false"   # skip a very slow recursive chown on overlay filesystems
     ports:
       - "127.0.0.1:8000:8000"   # web UI
       - "127.0.0.1:8088:8088"   # HEC
