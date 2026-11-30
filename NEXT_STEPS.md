@@ -38,9 +38,11 @@
 
 ## Next
 
-### Status at 03:42 IST, 30 Nov (window 3 paused early: 120b at its daily quota)
-gpt-oss-20b judge run COMPLETE (docs/results_judge_20b.md): subtle poisoning 57% -> 86%,
-recall 92% -> 96%, FPR 4% -> 6%; docs updated. gpt-oss-120b cache: 223/729.
+### Status at 08:42 IST, 30 Nov (final checkpoint of the overnight run)
+- gpt-oss-20b judge run complete (docs/results_judge_20b.md); docs updated.
+- gpt-oss-120b judge cache 322/729 (~100 verdicts per daily-quota refill on Groq's free tier;
+  ~2 more days, or upgrade the Groq tier). Resume with the command below.
+- Dev 95% recall / 3.0% FPR; 113 tests and CI green.
 
 ### For the autonomous sessions (in order)
 1. LLM-judge evaluation: gpt-oss-20b done; continue gpt-oss-120b (command below), then add
