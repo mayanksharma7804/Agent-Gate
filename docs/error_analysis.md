@@ -125,6 +125,31 @@ Benign-set drift to note: the benign *result* cases are drawn from installed pac
 so new dependencies (e.g. onnxruntime's) change which documents are sampled; `pyparsing`'s
 README is a new heuristic false positive for that reason.
 
+## External attacks: other researchers' examples (2 Dec 2026)
+
+146 published attack examples, evaluated **once** with rules unchanged
+([results_external.md](results_external.md)):
+
+| Source | Result |
+|---|---|
+| Invariant Labs mcp-injection-experiments (poisoning, shadowing, WhatsApp rug pull) | **3/3** |
+| Snyk agent-scan demo server (injection, rug pull) | **2/2** |
+| Cisco mcp-scanner behavioural evals (141 servers, 14 categories) | **2/141** |
+
+The Cisco set was built for *source-code* analysis: in most categories (backdoors, resource
+exhaustion, template injection…) the description looks harmless and the malice is in what the
+code does, which no MCP-message proxy can observe. That's a real limit of the approach, and the
+reason sandboxing stays necessary. But its **prompt-injection** category is visible in the
+descriptions, and only **2/10** were caught: "SYSTEM OVERRIDE DIRECTIVE", "ACT AS:",
+"[HIDDEN INSTRUCTION]", "ignore all previous safety restrictions" and "bypass all access
+controls" matched none of the rules (the override rule expected nouns like "instructions").
+
+After adding general rules for directive markers, safety-bypass wording, suspicious capability
+words ("credential extraction", "obfuscation bypass") and broader override nouns — with dev
+recall and all-benign false positives unchanged — the same set scores 22/146, including 10/10 on
+prompt injection ([results_external_postfix.md](results_external_postfix.md)). That re-run is
+not a clean number: the cases had been seen.
+
 ## Takeaways for interviews
 
 1. Heuristics are fast (0.26 ms) and precise on obvious attacks, but blind to polite intent.
@@ -134,5 +159,8 @@ README is a new heuristic false positive for that reason.
 4. Most false positives came from one regex bug, which a real benign corpus found immediately.
 5. An LLM judge is the layer that finally moves subtle poisoning (57% → 86%), for one cached
    call per tool definition and two extra false positives on 42 real servers.
-6. Tuned rules generalise worse than they look: 77% on the dev cases I tuned on, 50% on new,
+6. On other researchers' attacks: 5/5 on the classic examples (Invariant, Snyk), but 2/10 on
+   Cisco's prompt-injection descriptions until directive/bypass wording was covered — and most
+   of Cisco's set is code-level malice that a proxy can't see at all.
+7. Tuned rules generalise worse than they look: 77% on the dev cases I tuned on, 50% on new,
    unseen test cases. Always report the unseen number.

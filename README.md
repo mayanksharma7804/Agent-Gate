@@ -118,6 +118,9 @@ were frozen (commit `ba3c71f`) before the test split was read.
 - **Generalisation check (corpus v2):** after adding 43 cases in new families and tuning on dev
   only, recall on the 20 new *unseen* test cases was **50%** vs 77% on dev
   ([results](docs/results_v2_test.md)). Rules fit what you've seen; this is the honest number.
+- **Other researchers' attacks** (one-time read): Invariant Labs 3/3, Snyk 2/2, Cisco's
+  behavioural set 2/141 — mostly code-level malice a proxy cannot see, but its description-level
+  prompt injections were also missed (2/10) until new rules ([details](docs/error_analysis.md)).
 - **LLM-judge layer** (post-freeze, gpt-oss-20b): subtle poisoning 57% → **86%**, overall
   92% → 96%, false positives 4% → 6% ([results](docs/results_judge_20b.md)).
 - Caveat: the same person wrote the rules and the attacks; a held-out red-team set is next.

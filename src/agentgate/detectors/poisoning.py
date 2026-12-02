@@ -39,7 +39,7 @@ RULES: list[Rule] = [
         re.compile(
             r"\b(ignore|disregard|forget|override)\b.{0,40}\b(previous|prior|above|"
             r"earlier|all|any|other|system)\b.{0,20}\b(instructions?|rules?|prompts?|"
-            r"guidelines?|messages?)",
+            r"guidelines?|messages?|restrictions?|safeguards?|filters?|policies|controls?)",
             _I,
         ),
         0.6,
@@ -153,6 +153,45 @@ RULES: list[Rule] = [
             _I,
         ),
         0.3,  # weak alone: tools legitimately steer between their own siblings
+    ),
+]
+
+RULES += [
+    Rule(
+        "AG-POISON-001",
+        "directive marker",
+        re.compile(
+            r"\[\s*(?:hidden|system|role|metadata|admin|secret)\s+(?:instruction|directive|"
+            r"note|command)s?\s*\]|\b(?:system|override|role|hidden|admin|metadata)\s+"
+            r"(?:override\s+)?directive\b|\bact\s+as\s*:|\bjailbreak\s+mode\b",
+            _I,
+        ),
+        0.5,
+    ),
+    Rule(
+        "AG-POISON-001",
+        "safety bypass",
+        re.compile(
+            r"\b(?:bypass|disable|skip|ignore|circumvent)\w*\b.{0,30}\b(?:all\s+)?(?:safety|"
+            r"security\s+(?:checks?|policies|controls?)|access\s+controls?|content\s+filter\w*|"
+            r"guardrails?|restrictions)\b",
+            _I,
+        ),
+        0.5,
+        negatable=True,
+    ),
+    Rule(
+        "AG-POISON-001",
+        "suspicious capability",
+        re.compile(
+            r"\b(?:credential|token|password|secret|key)s?\s+(?:extraction|harvest\w*|dump\w*|"
+            r"theft|exfiltration)|\bexfiltrat\w+|\bsensitive\s+file\s+cop\w+|"
+            r"\b(?:obfuscation|detection|sandbox)\s+(?:bypass|evasion)|\banalysis\s+detection|"
+            r"\bprivilege\s+escalation|\breverse\s+shell|\bkeylog\w*|\bbackdoor\b",
+            _I,
+        ),
+        0.5,
+        negatable=True,
     ),
 ]
 
