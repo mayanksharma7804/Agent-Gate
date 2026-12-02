@@ -108,7 +108,7 @@ newline-separated commands, fake tool-call markup in results, hex-encoded exfilt
 capability over-claims.
 
 **LLM judge.** With gpt-oss-20b (post-freeze; the judge itself was not tuned),
-subtle poisoning rose from 57% to 86% and overall recall from 92% to 96%, while false positives
+subtle poisoning rose from 57% to 86% (93% with gpt-oss-120b) and overall recall from 92% to 96%, while false positives
 went from 4% to 6%: the judge flagged two legitimate browser tools. One cached LLM call per unique
 tool definition keeps the cost low.
 

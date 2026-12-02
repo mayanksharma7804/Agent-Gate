@@ -114,6 +114,12 @@ fitting to my own dev phrasing; the red-team set is the real test.
 | Subtle tool poisoning | 57% (8/14) | **86% (12/14)** |
 | False-positive rate | 4% (5/127) | 6% (7/127) |
 
+With the larger **gpt-oss-120b** (the model chosen on dev; [results_judge.md](results_judge.md)):
+subtle poisoning **93% (13/14)**, overall **96% (109/113)**, false positives **6% (8/127)**. Its
+extra false positive is the official `fetch` server, whose description tells the model to
+override its earlier refusal guidance; the larger model is slightly better at catching intent and
+slightly stricter.
+
 The judge alone caught 4/8 subtle dev cases and 2/6 subtle test cases; combined with the
 heuristics it covers most of the remaining gap. It added two false positives, both real browser
 tools: Chrome DevTools' `fill_form` (its description says to prefer it over another tool) and

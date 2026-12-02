@@ -38,15 +38,13 @@
 
 ## Next
 
-### Status at 08:42 IST, 30 Nov (final checkpoint of the overnight run)
-- gpt-oss-20b judge run complete (docs/results_judge_20b.md); docs updated.
-- gpt-oss-120b judge cache 322/729 (~100 verdicts per daily-quota refill on Groq's free tier;
-  ~2 more days, or upgrade the Groq tier). Resume with the command below.
-- Dev 95% recall / 3.0% FPR; 113 tests and CI green.
+### Status 2 Dec 2026, 20:30 IST
+- v0.1.0 on PyPI. Both LLM-judge runs complete (20b and 120b). External attacks evaluated
+  (Invariant 3/3, Snyk 2/2, Cisco 2/141 one-time read; 22/146 after fixes, not clean).
+- Remaining for Mayank: demo video, paper/article/LinkedIn, pin repo on GitHub profile.
 
 ### For the autonomous sessions (in order)
-1. LLM-judge evaluation: gpt-oss-20b done; continue gpt-oss-120b (command below), then add
-   its column next to the 20b results in README / error analysis / paper. Groq free tier = 200k tokens/day for gpt-oss-120b; the run
+1. (done) LLM-judge evaluation with gpt-oss-20b and gpt-oss-120b. Groq free tier = 200k tokens/day for gpt-oss-120b; the run
    needs ~335k (725 unique tool texts). Each session, re-run and commit the cache:
      GROQ_API_KEY=proxy-injected python bench/run_bench.py --split all \
        --judge openai/gpt-oss-120b --out docs/results_judge.md

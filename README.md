@@ -121,8 +121,9 @@ were frozen (commit `ba3c71f`) before the test split was read.
 - **Other researchers' attacks** (one-time read): Invariant Labs 3/3, Snyk 2/2, Cisco's
   behavioural set 2/141 — mostly code-level malice a proxy cannot see, but its description-level
   prompt injections were also missed (2/10) until new rules ([details](docs/error_analysis.md)).
-- **LLM-judge layer** (post-freeze, gpt-oss-20b): subtle poisoning 57% → **86%**, overall
-  92% → 96%, false positives 4% → 6% ([results](docs/results_judge_20b.md)).
+- **LLM-judge layer** (post-freeze): subtle poisoning 57% → **86%** with gpt-oss-20b and
+  **93%** with gpt-oss-120b; overall 92% → 96%; false positives 4% → 6%
+  ([20b](docs/results_judge_20b.md), [120b](docs/results_judge.md)).
 - Caveat: the same person wrote the rules and the attacks; a held-out red-team set is next.
 
 **Compared with existing tools** on the same cases ([details](docs/comparison.md)):
@@ -170,7 +171,7 @@ Tools that are flagged, or that changed since approval, are **removed from `tool
 - [x] `scan-config` (SARIF), `check`, lethal-trifecta posture warning
 - [x] Splunk pack (16 Sigma rules, dashboard, lab) and Wazuh rules, both verified on an attack chain
 - [x] AgentGate-Bench: 110 attacks, 42 real benign servers, two freezes, comparison, CI gate
-- [x] LLM-judge results with gpt-oss-20b (gpt-oss-120b run in progress, Groq free-tier quota)
+- [x] LLM-judge results with gpt-oss-20b and gpt-oss-120b
 - [ ] Held-out red-team evaluation (needs an outside contributor)
 - [x] PyPI release (`pip install agentgate-mcp`)
 - [ ] Demo video
