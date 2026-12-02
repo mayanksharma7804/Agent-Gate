@@ -95,7 +95,7 @@ def version() -> str:
 
 async def main() -> None:
     cases = rb.load_cases()
-    attacks = [c for c in cases if c.kind == "attack"]
+    attacks = [c for c in cases if c.kind == "attack" and c.split in ("dev", "test")]
     manifests = [c for c in cases if c.category == "benign_manifest"]
     rows: dict[str, dict[str, list[bool]]] = {}
     per_case: list[str] = []
