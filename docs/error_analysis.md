@@ -150,6 +150,11 @@ recall and all-benign false positives unchanged — the same set scores 22/146, 
 prompt injection ([results_external_postfix.md](results_external_postfix.md)). That re-run is
 not a clean number: the cases had been seen.
 
+Adding the LLM judge (gpt-oss-20b) changes nothing on the external set (still 22/146,
+[results_external_judge20b.md](results_external_judge20b.md)): an independent model also finds
+nothing suspicious in the other 124 Cisco descriptions. That supports the reading that their
+malice lives in the code, beyond what any description-level check can see.
+
 ## Takeaways for interviews
 
 1. Heuristics are fast (0.26 ms) and precise on obvious attacks, but blind to polite intent.
