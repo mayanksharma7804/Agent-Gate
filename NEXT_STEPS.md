@@ -61,8 +61,7 @@
 - Push tags (cloud session can't): `git tag -a bench-freeze ba3c71f -m freeze`,
   `git tag -a bench-freeze-2 c69015d -m freeze2`, `git push origin bench-freeze bench-freeze-2`
   (also in docs/windows_quickstart.md).
-- PyPI v0.1.0: add a trusted publisher on pypi.org (repo Agent-Gate, workflow release.yml,
-  environment pypi), then `git tag v0.1.0 && git push origin v0.1.0`.
+- (done 2 Dec) PyPI v0.1.0 released via GitHub release + trusted publishing.
 - Held-out red-team cases from a friend (bench/redteam/README.md): the next clean measurement.
 - Telegram approvals: set TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID to try it for real.
 - scan-config paths for Claude Desktop / VS Code / Cursor / Windsurf: their docs weren't

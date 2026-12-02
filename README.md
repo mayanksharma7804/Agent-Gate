@@ -6,7 +6,7 @@
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![License](https://img.shields.io/badge/license-Apache--2.0-blue)
 
-> Status: **v0.1.0 (pre-release).** Everything in the project plan's core is built and measured:
+> Status: **v0.1.0, released on [PyPI](https://pypi.org/project/agentgate-mcp/).** Everything in the project plan's core is built and measured:
 > stdio and HTTP proxies, seven detectors, taint tracking, SIEM pack, benchmark. See
 > [Results](#results-frozen-run-29-nov-2026) and [Roadmap](#roadmap).
 
@@ -35,7 +35,7 @@ the attacker in **6 of 7** unprotected runs and **0 of 7** with AgentGate.
 ## Quickstart
 
 ```bash
-pip install -e .            # PyPI release as agentgate-mcp is coming with v0.1.0
+pip install agentgate-mcp   # from PyPI (or `pip install -e .` from a clone)
 ```
 
 On Windows, see [docs/windows_quickstart.md](docs/windows_quickstart.md).
@@ -169,7 +169,8 @@ Tools that are flagged, or that changed since approval, are **removed from `tool
 - [x] AgentGate-Bench: 110 attacks, 42 real benign servers, two freezes, comparison, CI gate
 - [x] LLM-judge results with gpt-oss-20b (gpt-oss-120b run in progress, Groq free-tier quota)
 - [ ] Held-out red-team evaluation (needs an outside contributor)
-- [ ] PyPI release and demo video
+- [x] PyPI release (`pip install agentgate-mcp`)
+- [ ] Demo video
 
 ## Development
 
