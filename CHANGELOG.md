@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.1 (unreleased)
+
+- New poisoning rules found through other researchers' published attacks: directive markers
+  ("SYSTEM OVERRIDE DIRECTIVE", "ACT AS:", "[HIDDEN INSTRUCTION]"), safety-bypass wording,
+  suspicious capability words; the override rule covers "restrictions/filters/policies"
+- LLM judge: survives JSON-mode failures; records "no verdict" answers explicitly
+- Release from the GitHub website: publishing a GitHub release ships to PyPI
+- Benchmark: external attack set (Invariant Labs, Snyk, Cisco) and results for two judge models
+
 ## 0.1.0 (2 Dec 2026)
 
 First public version.
