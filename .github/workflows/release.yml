@@ -1,12 +1,10 @@
-# Publishes to PyPI when a version tag (v*) is pushed or a GitHub release is published, using PyPI trusted publishing (no token
+# Publishes to PyPI when a GitHub release is published (Releases -> Draft a new release), using PyPI trusted publishing (no token
 # stored in GitHub). One-time setup on pypi.org: add a trusted publisher for this repository,
 # workflow `release.yml`, environment `pypi`.
 name: Release
 on:
-  push:
-    tags: ["v*"]
   release:
-    types: [published]   # lets you release from the GitHub website / phone app
+    types: [published]   # publish a release on GitHub (website or phone app) to ship to PyPI
 
 jobs:
   build:
