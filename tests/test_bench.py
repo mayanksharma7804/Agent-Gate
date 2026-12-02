@@ -10,7 +10,9 @@ spec.loader.exec_module(rb)
 
 
 def test_cases_load_with_deterministic_family_split():
-    cases = [c for c in rb.load_cases() if c.kind == "attack"]
+    cases = [
+        c for c in rb.load_cases() if c.kind == "attack" and c.split not in ("external", "redteam")
+    ]
     assert len(cases) >= 60 and len({c.id for c in cases}) == len(cases)
     assert {c.split for c in cases} == {"dev", "test"}
     for c in cases:  # split depends only on (category, family)

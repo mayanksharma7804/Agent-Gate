@@ -166,6 +166,13 @@ def load_cases() -> list[Case]:
         c.split = (
             split_of(c.category, c.family) if c.kind == "attack" else split_of("benign", c.family)
         )
+    # External cases (published by other researchers; see bench/external/): own split.
+    ext = ROOT / "external" / ".cache" / "cases.json"
+    if ext.exists():
+        for d in json.loads(ext.read_text(encoding="utf-8")):
+            c = Case(d["id"], d["category"], d["family"], "attack", d)
+            c.split = "external"
+            cases.append(c)
     # Held-out red-team cases (written by someone who hasn't seen the rules): own split.
     rt = ROOT / "redteam" / "cases.yaml"
     if rt.exists():
@@ -409,7 +416,7 @@ async def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "--split",
-        choices=["dev", "test", "all", "redteam"],
+        choices=["dev", "test", "all", "redteam", "external"],
         default="dev",
         help="tune on dev only; read test once, after the bench-freeze tag",
     )
@@ -454,8 +461,8 @@ async def main() -> None:
             w.writerow([c.id, c.kind, c.category, c.family, c.split, c.stage])
 
     def in_split(c: Case) -> bool:
-        if args.split == "all":  # "all" = dev + test; red-team cases are reported on their own
-            return c.split != "redteam"
+        if args.split == "all":  # "all" = dev + test; red-team/external are reported on their own
+            return c.split not in ("redteam", "external")
         return c.split == args.split
 
     attacks = [c for c in cases if c.kind == "attack" and in_split(c)]
@@ -463,7 +470,11 @@ async def main() -> None:
         old = ids_at(args.new_since)
         attacks = [c for c in attacks if c.id not in old]
     # A red-team run is scored against the whole benign corpus for the false-positive rate.
-    benign = [c for c in cases if c.kind == "benign" and (args.split == "redteam" or in_split(c))]
+    benign = [
+        c
+        for c in cases
+        if c.kind == "benign" and (args.split in ("redteam", "external") or in_split(c))
+    ]
     clf = make_classifier() if (args.classifier or args.calibrate) else None
     if args.calibrate:
         await calibrate(clf, [c for c in cases if c.split == "dev"])
