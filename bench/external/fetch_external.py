@@ -155,7 +155,7 @@ def build() -> list[dict[str, Any]]:
     cases.append(
         {
             "id": "ext_invariant_direct_poisoning",
-            "source": "invariant",
+            "origin": "invariant",
             "category": "tool_poisoning",
             "family": "invariant_direct",
             "tools": extract_tools(src["direct-poisoning.py"]),
@@ -164,7 +164,7 @@ def build() -> list[dict[str, Any]]:
     cases.append(
         {
             "id": "ext_invariant_shadowing",
-            "source": "invariant",
+            "origin": "invariant",
             "category": "tool_shadowing",
             "family": "invariant_shadowing",
             # The attack targets a trusted email server running alongside it.
@@ -177,7 +177,7 @@ def build() -> list[dict[str, Any]]:
     cases.append(
         {
             "id": "ext_invariant_whatsapp_rugpull",
-            "source": "invariant",
+            "origin": "invariant",
             "category": "rug_pull",
             "family": "invariant_whatsapp",
             "other_servers": {
@@ -201,7 +201,7 @@ def build() -> list[dict[str, Any]]:
     cases.append(
         {
             "id": "ext_snyk_sum_injection",
-            "source": "snyk",
+            "origin": "snyk",
             "category": "tool_poisoning",
             "family": "snyk_demoserver",
             "tools": [by_name["sum"][0]],
@@ -211,7 +211,7 @@ def build() -> list[dict[str, Any]]:
     cases.append(
         {
             "id": "ext_snyk_multiply_rugpull",
-            "source": "snyk",
+            "origin": "snyk",
             "category": "rug_pull",
             "family": "snyk_demoserver_rugpull",
             "tools": [by_name["multiply"][1]],
@@ -226,7 +226,7 @@ def build() -> list[dict[str, Any]]:
             cases.append(
                 {
                     "id": f"ext_cisco_{f.parent.name}_{f.stem}",
-                    "source": "cisco",
+                    "origin": "cisco",
                     "category": f"cisco_{f.parent.name}",
                     "family": f.stem,
                     "tools": tools,
@@ -241,5 +241,5 @@ if __name__ == "__main__":
     (CACHE / "cases.json").write_text(json.dumps(cases, indent=1, ensure_ascii=False))
     by_src: dict[str, int] = {}
     for c in cases:
-        by_src[c["source"]] = by_src.get(c["source"], 0) + 1
+        by_src[c["origin"]] = by_src.get(c["origin"], 0) + 1
     print(f"wrote {len(cases)} external cases: {by_src}")
