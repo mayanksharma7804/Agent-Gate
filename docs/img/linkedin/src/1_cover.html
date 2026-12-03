@@ -1,0 +1,13 @@
+<html><head><link rel="stylesheet" href="base.css"></head><body>
+<div class="kicker">Open-source · AI agent security</div>
+<h1>AgentGate</h1>
+<div class="sub">A security gateway between AI agents and their MCP tools. It hides poisoned tools, blocks data leaks across tools, and sends every decision to your SIEM.</div>
+<div class="grid">
+ <div class="card"><div class="big"><span class="red">6/7</span> → <span class="green">0/7</span></div><div class="lbl">runs where a real LLM agent leaked a (canary) SSH key — without vs with AgentGate</div></div>
+ <div class="card"><div class="big green">5/5</div><div class="lbl">classic published attacks caught (Invariant Labs, Snyk)</div></div>
+ <div class="card"><div class="big blue">0.26 ms</div><div class="lbl">added latency per tool call (p95)</div></div>
+ <div class="card"><div class="big blue">42</div><div class="lbl">real MCP servers in the benign test set (709 tools)</div></div>
+</div>
+<div class="stack"><b>Built with:</b> Python · asyncio · Splunk · Wazuh · Sigma · Docker<br><b>Mapped to:</b> OWASP MCP Top 10 · MITRE ATLAS<br><b>Benchmark:</b> 113 attacks · frozen rules · real benign servers</div>
+<div class="foot"><span class="code">pip install agentgate-mcp</span><span class="page">1 / 4 →</span></div>
+</body></html>

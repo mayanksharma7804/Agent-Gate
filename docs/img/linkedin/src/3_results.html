@@ -1,0 +1,14 @@
+<html><head><link rel="stylesheet" href="base.css"></head><body>
+<div class="kicker">Honest numbers</div>
+<h2>I froze my rules before testing — and published the misses</h2>
+<table style="font-size:30px">
+<tr><td style="padding:22px 8px">Recall with rules frozen first (60 attacks)</td><td class="r">77%</td></tr>
+<tr><td style="padding:22px 8px">False positives on 42 real servers + docs</td><td class="r">5%</td></tr>
+<tr><td style="padding:22px 8px">New, never-seen attack cases</td><td class="r amber">50%</td></tr>
+<tr><td style="padding:22px 8px">Subtle “polite” poisoning: rules only → + LLM judge</td><td class="r">57% → <span class="green">93%</span></td></tr>
+<tr><td style="padding:22px 8px">Obfuscated exfiltration: no taint → with taint tracking</td><td class="r">0% → <span class="green">60%</span></td></tr>
+<tr><td style="padding:22px 8px">Other researchers' attacks (Invariant, Snyk)</td><td class="r green">5/5</td></tr>
+</table>
+<div class="sub" style="font-size:30px;margin-top:48px">Biggest lesson: rules tuned on what you've seen score 77%; on unseen attacks, 50%. Always report the unseen number.</div>
+<div class="foot"><span>Every number regenerates from one script</span><span class="page">3 / 4 →</span></div>
+</body></html>
